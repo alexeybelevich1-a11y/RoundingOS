@@ -330,6 +330,20 @@ None. The voice setting defaults to Off for everyone. The custom vocabulary is r
 
 ---
 
+## Exploration · On-device language model (MedGemma 2)
+
+**Goal:** find out whether a medical language model can run on the laptop and phone, fully on the device, before planning any app feature. Nothing here touches the app yet.
+
+**Candidate model:** Google's MedGemma 2 E4B (released 2026-12-03, built on Gemma 4, ~8B total / 4.5B effective parameters, text + image + audio in, text out). Its Hugging Face repo is gated (HAI-DEF terms) and has no ONNX build yet, so the test page uses Gemma 4 E4B and E2B from `onnx-community` as stand-ins with the same architecture. Google's terms say its output must not directly inform diagnosis, treatment or clinical calculations without validation.
+
+**Step 1, the test page:** `labs/llm-bench.html` (+ `llm-bench.js`, `llm-worker.js`, `llm-bench.css`). It loads the model in a module worker and runs three tasks on one fictional patient: a hospital course draft, an I-PASS sign-out, and dictation → `{ subjective, exam, assessment_plan }` JSON. It reports load time, time to first word, tokens per second, whether the JSON is valid, and flags every number in the output that the chart doesn't contain. Vendored: transformers.js **4.3.2** in `vendor/transformers-v4/` (v3.8.1 has no Gemma 4 support), next to the 3.8.1 copy voice uses, with its `asyncify` WebAssembly runtime so it never falls back to a CDN.
+
+**Possible features, only if step 1 is fast enough:** a draft hospital course in the discharge flow, a draft I-PASS summary in sign-out, and sorting a dictation into note fields. Always a draft the physician edits, never written into the chart on its own. Not for calculators or image reading.
+
+**Open questions:** where to host a converted MedGemma 2 (several GB, too big for GitHub Pages, and the HAI-DEF terms need checking before re-hosting), whether the phone can run even E2B, and whether one transformers.js version can serve both voice and this.
+
+---
+
 ## Later, optional: native wrappers
 
 Only if the PWA hits a hard wall.

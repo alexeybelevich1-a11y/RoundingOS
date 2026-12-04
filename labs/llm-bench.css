@@ -1,0 +1,7 @@
+/* Additions for labs/llm-bench.html; the base styles are voice-bench.css. */
+textarea { display: block; width: 100%; margin-top: 3px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+details { margin: 0 0 8px; }
+summary { cursor: pointer; }
+details pre { margin-top: 6px; }
+.flag { color: var(--error); font-weight: 700; text-decoration: underline dotted; }
+input[type=text] { display: block; width: 100%; margin-top: 3px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
