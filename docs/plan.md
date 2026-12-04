@@ -340,7 +340,24 @@ None. The voice setting defaults to Off for everyone. The custom vocabulary is r
 
 **Possible features, only if step 1 is fast enough:** a draft hospital course in the discharge flow, a draft I-PASS summary in sign-out, and sorting a dictation into note fields. Always a draft the physician edits, never written into the chart on its own. Not for calculators or image reading.
 
-**Open questions:** where to host a converted MedGemma 2 (several GB, too big for GitHub Pages, and the HAI-DEF terms need checking before re-hosting), whether the phone can run even E2B, and whether one transformers.js version can serve both voice and this.
+**Results, 2026-12-04 (Gemma 4 E4B, q4f16, WebGPU):**
+
+| Device | Load | Hospital course | I-PASS | Dictation → JSON |
+|---|---|---|---|---|
+| Laptop (Windows, Intel Xe2 graphics, 16 GB) | 4.84 GB download, then 132 s to set up | 15 s to first word, 4.4 tok/s, 50 s total | 26 s, 5 tok/s, 52 s | 29 s, 11 tok/s, 39 s; valid JSON, all 3 fields |
+| Android phone (Chrome) | Gemma 4 E2B crashed the tab ("Aw, Snap", out of memory) | – | – | – |
+
+- No number in any output was missing from the chart.
+- Both drafts said "admitted on hospital day four" (the chart says she is *on* day 4). Write "Today is hospital day N" in real prompts.
+- The hospital course was accurate but vague (dropped fluid balance, weights and the creatinine trend). Ask for those explicitly.
+- The I-PASS draft had empty contingencies and dropped code status, anticoagulation and AF. The app's own sign-out, built from Tasks and If/then, is better; at most the model could tighten the one-line summary.
+- The dictation → JSON task was the strongest: correct, complete and valid. Spoken numbers stay as words ("one point three"), so the output should still pass through `formatMedicalDictation`.
+
+**Decisions (Alexey, 2026-12-04):** keep any model on the device; no cloud model, even with a BAA. Laptop only: the phone can't hold the model in the browser.
+
+**Candidate features, in order:** (1) dictation → Subjective / Exam / A&P fields, shown for review before anything is filled in; (2) a draft hospital course in the discharge flow. Both load the model once per shift (about 2 minutes) and take 40–60 s per draft.
+
+**Open questions:** where to host a converted MedGemma 2 (several GB, too big for GitHub Pages, and the HAI-DEF terms need checking before re-hosting), whether it writes better drafts than Gemma 4 E4B, and whether one transformers.js version can serve both voice and this.
 
 ---
 

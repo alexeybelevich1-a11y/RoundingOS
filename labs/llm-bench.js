@@ -48,7 +48,7 @@
     const d = results.device;
     d.userAgent = navigator.userAgent;
     d.cores = navigator.hardwareConcurrency || '?';
-    d.memory = navigator.deviceMemory ? `${navigator.deviceMemory} GB${navigator.deviceMemory >= 8 ? ' (browsers report at most 8)' : ''}` : '?';
+    d.memory = navigator.deviceMemory ? `${navigator.deviceMemory} GB${navigator.deviceMemory === 8 ? ' (or more: some browsers report at most 8)' : ''}` : '?';
     d.webgpu = 'no';
     if (navigator.gpu) {
       try {
