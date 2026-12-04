@@ -7,7 +7,7 @@
  * This file caches app code only. Patient data lives in the on-device database
  * (IndexedDB, see src/core/store.js) and is never cached here or sent anywhere.
  */
-const CACHE_VERSION = 'roundingos-v1.7.11';
+const CACHE_VERSION = 'roundingos-v1.8.0';
 
 const APP_FILES = [
   './',
@@ -30,7 +30,7 @@ const APP_FILES = [
   'src/clinical/calc.js',
   'src/features/planbuilder.js',
   'src/features/reminders.js',
-  'src/speech/speech.js',
+  'src/clinical/summary-parser.js',
   'src/features/signout.js',
   'src/core/app.js',
   'physical-exam-builder.html',
@@ -75,7 +75,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.includes('/api/')) return; // old local-server sync: always live
 
   // Page loads (including ?query or #hash) get the cached page. A page that isn't cached
-  // (such as labs/voice-bench.html) loads from the network; the app shell is only the offline fallback.
+  // (such as labs/llm-bench.html) loads from the network; the app shell is only the offline fallback.
   if (req.mode === 'navigate') {
     event.respondWith(
       caches.match(req, { ignoreSearch: true })

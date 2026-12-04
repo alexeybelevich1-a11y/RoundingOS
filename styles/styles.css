@@ -155,8 +155,6 @@ code {
 .btn-danger-outline { color: var(--sick); border-color: var(--sick-border); }
 .btn-danger-outline:hover { background: var(--sick-bg); }
 .btn-danger-ghost { color: var(--sick); }
-.btn-voice { background: var(--voice-bg); color: var(--voice); }
-.btn-voice.is-listening { background: var(--voice-active); color: #fff; }
 .btn-icon { padding: 7px; }
 
 .icon-btn {
@@ -218,29 +216,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .form-error { color: var(--sick); font-size: var(--fs-sm); font-weight: 600; }
 .inline-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); }
 .section-label { font-size: var(--fs-sm); font-weight: 700; color: var(--text-secondary); margin: var(--s5) 0 var(--s2); }
-
-/* Mic that appears only when you hover or focus a field */
-.mic-wrap { position: relative; }
-.mic-wrap > textarea, .mic-wrap > input { padding-right: 32px; }
-.mic-btn {
-  position: absolute; top: 5px; right: 5px;
-  display: grid; place-items: center;
-  width: 24px; height: 24px;
-  border-radius: 5px; border: none;
-  background: var(--bg-subtle); color: var(--text-muted);
-  cursor: pointer;
-  opacity: 0; transition: opacity .12s;
-}
-.mic-wrap:hover .mic-btn, .mic-wrap:focus-within .mic-btn, .mic-btn.is-listening { opacity: 1; }
-.mic-btn:hover { color: var(--voice); background: var(--voice-bg); }
-.mic-btn.is-listening { background: var(--voice-active); color: #fff; animation: pulseRing 1.3s infinite; }
-@media (hover: none) { .mic-btn { opacity: .7; } }
-
-@keyframes pulseRing {
-  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .45); }
-  70% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-}
 
 /* ---------- Header ---------- */
 .app-header {
@@ -312,32 +287,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .prio-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .prio-dot-sick { background: var(--sick); } .prio-dot-watcher { background: var(--watcher); }
 .prio-dot-discharge { background: var(--discharge); } .prio-dot-stable { background: var(--stable); }
-
-/* ---------- Voice ---------- */
-.voice-banner {
-  display: flex; align-items: center; gap: var(--s3);
-  padding: 6px var(--s4);
-  background: var(--voice); color: #fff;
-  font-size: var(--fs-sm);
-  flex-shrink: 0; position: relative; z-index: 150;
-}
-.voice-banner .btn-ghost { color: #fff; margin-left: auto; border: 1px solid rgba(255,255,255,.35); }
-.voice-transcript { opacity: .9; font-style: italic; }
-.pulse-dot { width: 9px; height: 9px; border-radius: 50%; background: #fca5a5; animation: pulseRing 1.2s infinite; }
-
-.fab-mic {
-  position: fixed; right: 20px; bottom: 20px; z-index: 90;
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 46px; min-width: 46px; padding: 0 13px;
-  border-radius: 999px; border: 1px solid var(--border-strong);
-  background: var(--bg-surface); color: var(--voice);
-  box-shadow: var(--shadow-md);
-  cursor: pointer;
-}
-.fab-mic:hover { background: var(--voice-bg); }
-.fab-mic.is-listening { background: var(--voice-active); color: #fff; border-color: var(--voice-active); animation: pulseRing 1.4s infinite; }
-.fab-mic-label { font: 600 var(--fs-sm) var(--font-sans); }
-.fab-mic-label:empty { display: none; }
 
 /* ---------- Workspace grid ---------- */
 .workspace {
@@ -670,7 +619,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .intake-box summary { cursor: pointer; padding: var(--s2) var(--s3); font-weight: 600; font-size: var(--fs-sm); color: var(--text-secondary); }
 .intake-inner { padding: 0 var(--s3) var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
 .intake-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.freestyle-interim { font-size: var(--fs-sm); font-style: italic; color: var(--voice); }
 .freestyle-detected-pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .detected-pill { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--stable-bg); color: var(--stable); }
 
@@ -683,13 +631,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .seg-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-sm); }
 .signout-editor { font-family: var(--font-sans); font-size: var(--fs-md); line-height: 1.6; padding: var(--s4) var(--s5); min-height: 430px; }
 
-.cmd-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.cmd-table th, .cmd-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-.cmd-table th { color: var(--text-muted); font-weight: 600; }
-.vocab-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-bottom: var(--s2); }
-.vocab-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.vocab-chip { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); padding: 2px 4px 2px 9px; border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--border); }
-.vocab-chip button { border: none; background: none; cursor: pointer; color: var(--text-muted); font-size: 15px; }
 .data-actions-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s2); }
 .file-upload-btn { text-align: center; }
 .count-badge { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 999px; background: var(--bg-hover); color: var(--text-secondary); }
@@ -707,7 +648,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
   animation: toastIn .2s ease;
 }
 .toast-error { background: #7f1d1d; }
-.toast-voice { background: #4c1d95; }
 .toast-action { border: none; background: none; color: #5eead4; font: 700 var(--fs-sm) var(--font-sans); cursor: pointer; padding: 0; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -760,11 +700,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
   }
   .mob-nav-btn { border: none; background: none; min-height: 42px; border-radius: var(--radius-sm); font: 600 var(--fs-sm) var(--font-sans); color: var(--text-muted); }
   .mob-nav-btn.active { background: var(--accent-soft); color: var(--accent-text); }
-  .fab-mic { bottom: 72px; }
   .testdata-banner { left: 12px; bottom: 76px; }
   .toast-container { left: 12px; right: 12px; bottom: 128px; }
 }
-
 
 /* ==========================================================================
    Workup & Management Mental Checklist Plan Builder Studio (193+ DotPhrases)
@@ -2400,7 +2338,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
     padding: 7pt 10pt;
   }
 }
-
 
 /* ---------- Plan Builder overrides on the retained styles ---------- */
 .pb-patient-banner { display: inline-block; margin-top: 4px; font-size: var(--fs-sm); padding: 2px 10px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-secondary); }

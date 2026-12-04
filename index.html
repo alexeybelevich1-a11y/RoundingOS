@@ -43,8 +43,6 @@
       </button>
       <div class="dropdown-menu hidden" id="toolsDropdown" role="menu">
         <button class="dropdown-item" id="openPlanBuilderBtn" role="menuitem">Plan Builder <kbd>Alt B</kbd></button>
-        <button class="dropdown-item" id="voiceHelpBtn" role="menuitem">Voice commands &amp; vocabulary</button>
-        <button class="dropdown-item dropdown-check" id="voiceToggleBtn" role="menuitemcheckbox">Voice input (cloud)</button>
         <div class="dropdown-divider"></div>
         <div class="dropdown-label">Layout</div>
         <button class="dropdown-item dropdown-check" id="togglePatientPaneBtn" role="menuitemcheckbox">Patient panel</button>
@@ -74,14 +72,6 @@
     <span>Can't store data securely in this browser: nothing is saved. Use the installed app.</span>
   </div>
 
-  <!-- Live voice banner (only while the mic is on) -->
-  <div class="voice-banner hidden" id="voiceBanner" role="status" aria-live="polite">
-    <span class="pulse-dot"></span>
-    <strong id="voiceBannerMode">Listening</strong>
-    <span class="voice-transcript" id="voiceTranscript"></span>
-    <button type="button" class="btn btn-sm btn-ghost" id="stopVoiceBannerBtn">Stop</button>
-  </div>
-
   <!-- ===================== Workspace ===================== -->
   <main class="workspace" id="workspaceRoot">
     <!-- Census -->
@@ -90,7 +80,7 @@
         <div class="census-search-row">
           <div class="search-box">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16" y2="16"/></svg>
-            <input type="search" id="searchInput" data-dictate-replace="true" placeholder="Search room, name, dx" autocomplete="off" />
+            <input type="search" id="searchInput" placeholder="Search room, name, dx" autocomplete="off" />
           </div>
           <button type="button" class="btn btn-sm btn-primary" id="addPatientBtn" title="Add patient">+ Add</button>
         </div>
@@ -153,11 +143,11 @@
             <div class="note-group-body">
               <div class="field">
                 <div class="field-head"><label for="rdSubjective">Subjective / overnight</label><button type="button" class="link-btn" id="rdNormalSubjBtn">Insert template</button></div>
-                <textarea id="rdSubjective" rows="3" data-mic placeholder="Overnight events, symptoms…"></textarea>
+                <textarea id="rdSubjective" rows="3" placeholder="Overnight events, symptoms…"></textarea>
               </div>
               <div class="field">
                 <div class="field-head"><label for="rdExam">Physical exam</label><span class="field-head-actions"><button type="button" class="link-btn" id="openExamBuilderBtn">Quick exam</button><button type="button" class="link-btn" id="rdNormalExamBtn">Insert normal exam</button></span></div>
-                <textarea id="rdExam" rows="4" data-mic placeholder="Not documented until you enter it"></textarea>
+                <textarea id="rdExam" rows="4" placeholder="Not documented until you enter it"></textarea>
               </div>
             </div>
           </section>
@@ -165,17 +155,17 @@
           <section class="note-group" data-note-group="obj">
             <button type="button" class="note-group-head" data-note-toggle="obj"><span>Objective</span><span class="note-group-state" id="ngStateObj"></span></button>
             <div class="note-group-body">
-              <div class="field"><label for="rdVitals">Vitals &amp; tele</label><textarea id="rdVitals" rows="2" data-mic placeholder="T, HR, BP, RR, SpO2, O2"></textarea></div>
-              <div class="field"><label for="rdLabs">Labs / micro</label><textarea id="rdLabs" rows="2" data-mic placeholder="WBC, Hgb, Cr, K, cultures…"></textarea></div>
-              <div class="field"><label for="rdOutputs">I&amp;O</label><textarea id="rdOutputs" rows="2" data-mic placeholder="In / out, net, UOP, drains"></textarea></div>
+              <div class="field"><label for="rdVitals">Vitals &amp; tele</label><textarea id="rdVitals" rows="2" placeholder="T, HR, BP, RR, SpO2, O2"></textarea></div>
+              <div class="field"><label for="rdLabs">Labs / micro</label><textarea id="rdLabs" rows="2" placeholder="WBC, Hgb, Cr, K, cultures…"></textarea></div>
+              <div class="field"><label for="rdOutputs">I&amp;O</label><textarea id="rdOutputs" rows="2" placeholder="In / out, net, UOP, drains"></textarea></div>
               <div class="field-row">
                 <div class="field">
                   <div class="field-head"><label for="rdLastBm">Last BM</label><button type="button" class="link-btn" id="rdBmTodayBtn">Today</button></div>
-                  <input type="text" id="rdLastBm" data-mic placeholder="e.g. 11/20, soft" />
+                  <input type="text" id="rdLastBm" placeholder="e.g. 11/20, soft" />
                 </div>
-                <div class="field"><label for="rdWeight">Weight</label><input type="text" id="rdWeight" data-mic placeholder="kg (Δ vs admit)" /></div>
+                <div class="field"><label for="rdWeight">Weight</label><input type="text" id="rdWeight" placeholder="kg (Δ vs admit)" /></div>
               </div>
-              <div class="field"><label for="rdImaging">Imaging &amp; diagnostics</label><textarea id="rdImaging" rows="2" data-mic placeholder="CXR, CT, TTE, ECG…"></textarea></div>
+              <div class="field"><label for="rdImaging">Imaging &amp; diagnostics</label><textarea id="rdImaging" rows="2" placeholder="CXR, CT, TTE, ECG…"></textarea></div>
             </div>
           </section>
 
@@ -188,7 +178,7 @@
               </div>
               <div class="field">
                 <div class="field-head"><label for="rdPlan">Problems &amp; plan</label><span class="small-muted">Type .GB… + space to expand · F2 next ***</span></div>
-                <textarea id="rdPlan" rows="8" class="mono" data-mic placeholder="# Problem&#10;- plan…"></textarea>
+                <textarea id="rdPlan" rows="8" class="mono" placeholder="# Problem&#10;- plan…"></textarea>
               </div>
             </div>
           </section>
@@ -216,7 +206,7 @@
               </div>
               <div class="field">
                 <label for="rdDispoNotes">Barriers / dispo notes <span class="small-muted">(optional)</span></label>
-                <input type="text" id="rdDispoNotes" data-mic placeholder="PT/OT, auth, meds-to-beds, family ride…" />
+                <input type="text" id="rdDispoNotes" placeholder="PT/OT, auth, meds-to-beds, family ride…" />
               </div>
             </div>
           </section>
@@ -239,12 +229,6 @@
     </aside>
   </main>
 
-  <!-- Floating mic: dictates into the focused field, or listens for commands -->
-  <button type="button" class="fab-mic" id="fabMic" title="Dictate into the focused field, or voice command (Alt+M)" aria-label="Voice">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-    <span class="fab-mic-label" id="fabMicLabel"></span>
-  </button>
-
   <!-- Mobile bottom navigation -->
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
     <button class="mob-nav-btn active" id="mobNavCensus">Census</button>
@@ -266,16 +250,13 @@
         <input type="hidden" id="pfId" />
 
         <details class="intake-box" id="intakeDetails">
-          <summary>Dictate or paste a summary to fill the fields</summary>
+          <summary>Paste a summary to fill the fields</summary>
           <div class="intake-inner">
             <div class="intake-actions">
-              <button type="button" class="btn btn-sm btn-voice" id="dictateFullPatientBtn"><span id="dictateFullPatientLabel">Start dictation</span></button>
               <button type="button" class="btn btn-sm btn-secondary" id="pfReparseBtn">Fill fields</button>
               <button type="button" class="btn btn-sm btn-ghost" id="pfClearTranscriptBtn">Clear</button>
             </div>
-            <div class="small-muted" id="pfVoiceStatus"></div>
             <textarea id="pfFreestyleTranscript" rows="3" placeholder="e.g. Room 415B, John Miller, 72 year old man, DNR DNI, allergic to penicillin, admitted for septic pneumonia…"></textarea>
-            <div class="freestyle-interim hidden" id="pfVoiceInterim"></div>
             <div class="freestyle-detected-pills hidden" id="pfAutoExtractedSummary"></div>
           </div>
         </details>
@@ -317,8 +298,8 @@
             <input type="text" id="pfAllergies" placeholder="Leave blank if not yet verified; type NKDA if none" />
           </div>
         </div>
-        <div class="form-group"><label for="pfPrimaryDx">Primary diagnosis *</label><input type="text" id="pfPrimaryDx" required data-mic /></div>
-        <div class="form-group"><label for="pfOneLiner">One-liner</label><textarea id="pfOneLiner" rows="2" data-mic placeholder="Age/sex with PMH admitted for…"></textarea></div>
+        <div class="form-group"><label for="pfPrimaryDx">Primary diagnosis *</label><input type="text" id="pfPrimaryDx" required /></div>
+        <div class="form-group"><label for="pfOneLiner">One-liner</label><textarea id="pfOneLiner" rows="2" placeholder="Age/sex with PMH admitted for…"></textarea></div>
         <div class="form-group"><label for="pfMrn">Local ID (optional)</label><input type="text" id="pfMrn" /></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close-modal="patientModal">Cancel</button>
@@ -356,7 +337,7 @@
         </div>
         <div class="draft-banner hidden" id="signoutEditedBanner">Plain text edited by hand — changing options will rebuild it.</div>
         <div id="signoutFormattedPreview" class="signout-formatted-wrap"></div>
-        <textarea id="signoutTextarea" class="signout-editor hidden" spellcheck="false" data-mic aria-label="Sign-out text"></textarea>
+        <textarea id="signoutTextarea" class="signout-editor hidden" spellcheck="false" aria-label="Sign-out text"></textarea>
       </div>
       <div class="modal-footer">
         <div class="footer-left">
@@ -371,41 +352,6 @@
         </div>
         <button class="btn btn-secondary" id="printSignoutBtn">Print / PDF</button>
         <button class="btn btn-primary" id="copySignoutBtn">Copy</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== Voice help ===================== -->
-  <div class="modal-backdrop hidden" id="voiceHelpModal" role="dialog" aria-modal="true" aria-labelledby="voiceHelpTitle">
-    <div class="modal modal-md">
-      <div class="modal-header">
-        <h3 id="voiceHelpTitle">Voice</h3>
-        <button class="btn-close" data-close-modal="voiceHelpModal" aria-label="Close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p class="small-muted" style="margin-top:0">The mic button (bottom right, or <kbd>Alt M</kbd>) dictates into whichever field has focus. With no field focused it listens for commands. Hover any text box to see its own mic.</p>
-        <table class="cmd-table">
-          <thead><tr><th>Say</th><th>Does</th></tr></thead>
-          <tbody>
-            <tr><td>"Select room 405" · "Open Margaret"</td><td>Jump to patient</td></tr>
-            <tr><td>"Next patient"</td><td>Step through the list</td></tr>
-            <tr><td>"Mark labs reviewed" · "Check outputs"</td><td>Tick checklist items</td></tr>
-            <tr><td>"Set weight 82.4 kg" · "Set dispo SNF"</td><td>Fill a field</td></tr>
-            <tr><td>"Mark sick" · "Mark watcher" · "Mark stable"</td><td>Change acuity (with Undo)</td></tr>
-            <tr><td>"Add urgent task recheck potassium at 4 PM"</td><td>Add a task</td></tr>
-            <tr><td>"Add consult nephrology for AKI"</td><td>Add a consult</td></tr>
-            <tr><td>"Add contingency if fever draw cultures"</td><td>Add an if/then</td></tr>
-            <tr><td>"Remind me in 2 hours check potassium"</td><td>Set an alarm</td></tr>
-            <tr><td>"Generate sign out"</td><td>Open sign-out</td></tr>
-          </tbody>
-        </table>
-        <h4 class="section-label">Personal corrections <span class="small-muted" id="medVocabStatsPill"></span></h4>
-        <form id="addMedVocabForm" class="vocab-form">
-          <input type="text" id="medVocabHeard" placeholder="When it hears… (sepia beam)" required />
-          <input type="text" id="medVocabReplace" placeholder="Write… (cefepime)" required />
-          <button type="submit" class="btn btn-sm btn-primary">Add</button>
-        </form>
-        <div id="medVocabList" class="vocab-list"></div>
       </div>
     </div>
   </div>
@@ -682,9 +628,9 @@
           <div class="form-group"><label for="pbCustCategory">Category</label><input type="text" id="pbCustCategory" value="Custom" /></div>
         </div>
         <div class="form-group"><label for="pbCustTitle">Title</label><input type="text" id="pbCustTitle" placeholder="My CHF discharge plan" /></div>
-        <div class="form-group"><label for="pbCustAssessment">Assessment line (*** = blank)</label><input type="text" id="pbCustAssessment" data-mic placeholder="ADHF, EF ***, net ***." /></div>
-        <div class="form-group"><label for="pbCustWorkup">Workup (one per line)</label><textarea id="pbCustWorkup" rows="3" data-mic></textarea></div>
-        <div class="form-group"><label for="pbCustPlan">Plan (one per line)</label><textarea id="pbCustPlan" rows="4" data-mic></textarea></div>
+        <div class="form-group"><label for="pbCustAssessment">Assessment line (*** = blank)</label><input type="text" id="pbCustAssessment" placeholder="ADHF, EF ***, net ***." /></div>
+        <div class="form-group"><label for="pbCustWorkup">Workup (one per line)</label><textarea id="pbCustWorkup" rows="3"></textarea></div>
+        <div class="form-group"><label for="pbCustPlan">Plan (one per line)</label><textarea id="pbCustPlan" rows="4"></textarea></div>
         <div class="form-group"><label for="pbCustRedFlags">Red flags / dispo (optional)</label><input type="text" id="pbCustRedFlags" /></div>
       </div>
       <div class="modal-footer">
@@ -703,7 +649,7 @@
       </div>
       <div class="modal-body">
         <form id="addReminderForm" class="rem-form-card">
-          <div class="form-group"><label for="remNoteInput">Reminder</label><input type="text" id="remNoteInput" required data-mic placeholder="Recheck K and ECG…" /></div>
+          <div class="form-group"><label for="remNoteInput">Reminder</label><input type="text" id="remNoteInput" required placeholder="Recheck K and ECG…" /></div>
           <div class="rem-preset-row">
             <button type="button" class="btn btn-xs btn-secondary" data-rem-preset-min="15">+15m</button>
             <button type="button" class="btn btn-xs btn-secondary" data-rem-preset-min="30">+30m</button>
@@ -798,23 +744,6 @@
     </div>
   </div>
 
-  <!-- ===================== Voice notice ===================== -->
-  <div class="modal-backdrop hidden" id="voiceConsentModal" role="dialog" aria-modal="true" aria-labelledby="voiceConsentTitle">
-    <div class="modal modal-sm">
-      <div class="modal-header">
-        <h3 id="voiceConsentTitle">Turn on voice?</h3>
-        <button class="btn-close" data-close-modal="voiceConsentModal" aria-label="Close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p>Voice uses Google/Apple/Microsoft speech servers: <strong>audio leaves this device</strong> while the mic is on.</p>
-        <p class="small-muted">Everything else stays on the device. You can turn voice off again in the ⋯ menu.</p>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-close-modal="voiceConsentModal">Not now</button>
-        <button class="btn btn-primary" id="voiceConsentOkBtn">Turn on voice</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ===================== Install app help ===================== -->
   <div class="modal-backdrop hidden" id="installHelpModal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle">
@@ -870,7 +799,7 @@
   <script src="src/clinical/calc.js"></script>
   <script src="src/features/planbuilder.js"></script>
   <script src="src/features/reminders.js"></script>
-  <script src="src/speech/speech.js"></script>
+  <script src="src/clinical/summary-parser.js"></script>
   <script src="src/features/signout.js"></script>
   <script src="src/core/app.js"></script>
 </body>

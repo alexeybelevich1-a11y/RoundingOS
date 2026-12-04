@@ -1,6 +1,6 @@
 /**
  * RoundingOS — Progress Note Builder & 193+ Hospitalist DotPhrase Engine
- * Builds copy-paste-ready Epic/EMR progress notes from voice-dictated Subjective,
+ * Builds copy-paste-ready Epic/EMR progress notes from Subjective,
  * Physical Exam, pulled Labs/Outputs/Weights/Imaging, and condition DotPhrases.
  */
 

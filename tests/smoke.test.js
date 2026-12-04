@@ -7,7 +7,7 @@ test('fresh install opens to an empty census', async () => {
     assertEqual(app.doc.documentElement.dataset.storeReady, 'db', 'saves to the on-device database');
     const saved = await waitFor(readAppDb, 4000, 'first save');
     assertEqual(saved.patients.length, 0, 'saved patients on first run');
-    assertEqual(saved.voiceEnabled, false, 'voice is off by default');
+    assert(!('voiceEnabled' in saved) && !('customMedicalVocab' in saved), 'no voice settings are saved');
   } finally { app.restore(); app.frame.remove(); }
 });
 
@@ -23,13 +23,26 @@ test('"Add 14 test patients" still works', async () => {
   } finally { app.restore(); app.frame.remove(); }
 });
 
-test('voice does not start until the notice is accepted', async () => {
+test('the app has no voice input', async () => {
   const app = await loadApp(null);
   try {
-    app.doc.getElementById('fabMic')?.click();
-    const modal = app.doc.getElementById('voiceConsentModal');
-    assert(!modal.classList.contains('hidden'), 'notice should open on first mic tap');
-    assert(app.doc.getElementById('voiceBanner').classList.contains('hidden'), 'no recognition running');
+    for (const id of ['fabMic', 'voiceBanner', 'voiceToggleBtn', 'voiceHelpBtn', 'voiceConsentModal', 'dictateFullPatientBtn']) {
+      assert(!app.doc.getElementById(id), `#${id} is gone`);
+    }
+    assertEqual(app.doc.querySelectorAll('[data-mic], .mic-btn, [data-dictate-target]').length, 0, 'per-field mic buttons');
+    assert(typeof app.win.SpeechEngine === 'undefined', 'no speech engine loaded');
+  } finally { app.restore(); app.frame.remove(); }
+});
+
+test('old saves drop their voice settings', async () => {
+  // A save from before voice was removed, with a fictional patient.
+  const old = { patients: [{ id: 'v1', room: '101', name: 'Testpatient Voice', age: 70, sex: 'F', codeStatus: 'Full Code' }],
+    voiceEnabled: true, customMedicalVocab: [{ heard: 'sepia beam', replace: 'cefepime' }] };
+  const app = await loadApp(old);
+  try {
+    const saved = await waitFor(async () => { const s = await readAppDb(); return s && s.patients.length === 1 && s; }, 4000, 'migrated save');
+    assert(!('voiceEnabled' in saved), 'voiceEnabled removed');
+    assert(!('customMedicalVocab' in saved), 'customMedicalVocab removed');
   } finally { app.restore(); app.frame.remove(); }
 });
 

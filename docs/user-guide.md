@@ -30,8 +30,8 @@ three of them back to check). Then it starts with an **empty census**. ⋯ → *
   the census). ⋯ → Settings & backup → *Saved copies…* lists them; you can restore one (with Undo) or delete it.
 - Each device keeps its own data. The app asks the browser to keep its storage (`navigator.storage.persist()`).
   On iPhone, use the installed app, not a Safari tab, or Safari may clear the data after 7 days unused.
-- **Voice is off by default.** Turning it on (⋯ → Voice input) shows a notice: browser speech recognition
-  sends audio to Google/Apple/Microsoft. On-device voice is planned (phase 4).
+- **No voice input.** RoundingOS has no dictation or voice commands, so no audio is recorded or sent anywhere.
+  To fill in a new patient quickly, paste a summary into **Add patient → Paste a summary to fill the fields**.
 
 ## Backup and moving between devices
 ⋯ → **Settings & backup → Export encrypted (.rnos)**, then **Import backup…** on the other device.

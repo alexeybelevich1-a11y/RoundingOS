@@ -21,11 +21,6 @@
     toolsDropdownWrap: $('toolsDropdownWrap'),
     toolsMenuBtn: $('toolsMenuBtn'),
     toolsDropdown: $('toolsDropdown'),
-    voiceBanner: $('voiceBanner'),
-    voiceBannerMode: $('voiceBannerMode'),
-    voiceTranscript: $('voiceTranscript'),
-    fabMic: $('fabMic'),
-    fabMicLabel: $('fabMicLabel'),
     searchInput: $('searchInput'),
     filterSelect: $('filterSelect'),
     sortSelect: $('sortSelect'),
@@ -43,7 +38,6 @@
     soIncludeDone: $('soIncludeDone'),
     soIncludeGaps: $('soIncludeGaps'),
     soSortBy: $('soSortBy'),
-    voiceHelpModal: $('voiceHelpModal'),
     dataModal: $('dataModal'),
     setProviderName: $('setProviderName'),
     setServiceName: $('setServiceName'),
@@ -72,7 +66,7 @@
   /** Toast with an optional action button (used for Undo). */
   function showToast(message, variant = 'info', action = null) {
     const t = document.createElement('div');
-    t.className = `toast ${variant === 'error' ? 'toast-error' : variant === 'voice' ? 'toast-voice' : ''}`;
+    t.className = `toast ${variant === 'error' ? 'toast-error' : ''}`;
     const span = document.createElement('span');
     span.textContent = message;
     t.appendChild(span);
@@ -92,29 +86,6 @@
       t.style.transition = 'opacity 0.25s ease';
       setTimeout(() => t.remove(), 260);
     }, life);
-  }
-
-  const MIC_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>';
-
-  /** Adds a small hover/focus-only mic to every field marked data-mic (keeps data-dictate-target logic). */
-  function decorateMics(root = document) {
-    root.querySelectorAll('[data-mic]').forEach(field => {
-      if (!field.id || field.dataset.micReady) return;
-      field.dataset.micReady = '1';
-      const wrap = document.createElement('div');
-      wrap.className = 'mic-wrap';
-      field.parentNode.insertBefore(wrap, field);
-      wrap.appendChild(field);
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'mic-btn';
-      b.dataset.dictateTarget = field.id;
-      b.title = 'Dictate';
-      b.setAttribute('aria-label', 'Dictate');
-      b.tabIndex = -1;
-      b.innerHTML = MIC_SVG;
-      wrap.appendChild(b);
-    });
   }
 
   function countBlanks(text) {
@@ -232,6 +203,9 @@
   /** Puts a loaded or restored state in place and redraws everything. */
   function applyLoadedState(incoming) {
     state = { ...getDefaultAppState(), ...incoming };
+    // Voice input was removed (2026-12-04): drop its settings from older saves.
+    delete state.voiceEnabled;
+    delete state.customMedicalVocab;
     ensureUiState();
     migratePatients();
     if (!state.patients.some(p => p.id === state.selectedPatientId)) {
@@ -239,10 +213,6 @@
     }
     applyTheme(state.theme || 'light');
     applyUiShellState();
-    if (typeof SpeechEngine.setCustomVocab === 'function') {
-      SpeechEngine.setCustomVocab(state.customMedicalVocab || []);
-    }
-    applyVoiceSetting();
     el.sortSelect.value = state.sortBy || 'priority';
     el.filterSelect.value = state.filterBy || 'all';
     el.serviceHeaderLabel.textContent = state.serviceName || 'Hospitalist Service';
@@ -471,11 +441,6 @@
       return;
     }
     state.ui = { ...defaults, ...state.ui, noteOpts: { ...defaults.noteOpts, ...(state.ui.noteOpts || {}) } };
-  }
-
-  function applyVoiceSetting() {
-    SpeechEngine.setEnabled(Boolean(state.voiceEnabled));
-    setMenuCheck('voiceToggleBtn', Boolean(state.voiceEnabled));
   }
 
   function setMenuCheck(id, on) {
@@ -855,9 +820,9 @@
         ${tab === 'consults' ? renderConsultsPanel(p) : ''}
         ${tab === 'plan' ? `
           <div class="field"><label for="fOneLiner">One-liner <span class="small-muted">(used in sign-out)</span></label>
-            <textarea id="fOneLiner" rows="2" data-mic data-patient-field="oneLiner" placeholder="Age/sex with PMH admitted for…">${esc(p.oneLiner)}</textarea></div>
+            <textarea id="fOneLiner" rows="2" data-patient-field="oneLiner" placeholder="Age/sex with PMH admitted for…">${esc(p.oneLiner)}</textarea></div>
           <div class="field"><label for="fNotes">Hospital course / active issues</label>
-            <textarea id="fNotes" rows="6" data-mic data-patient-field="clinicalNotes" placeholder="Antibiotic day, overnight updates, pending workup…">${esc(p.clinicalNotes)}</textarea></div>
+            <textarea id="fNotes" rows="6" data-patient-field="clinicalNotes" placeholder="Antibiotic day, overnight updates, pending workup…">${esc(p.clinicalNotes)}</textarea></div>
           <div class="field"><label for="fVtePpx">VTE prophylaxis</label>
             <select id="fVtePpx">${renderSelectOptions('— Select VTE prophylaxis —', VTE_PPX_OPTIONS, p.vtePpx)}</select></div>
           <div class="field-row">
@@ -869,17 +834,16 @@
           <div class="field"><label for="fDcPlace">Discharge destination</label>
             <select id="fDcPlace">${renderSelectOptions('— Select destination —', DC_PLACE_OPTIONS, p.dcPlace)}</select></div>
           <div class="field"><label for="fDispo">Disposition &amp; barriers</label>
-            <input type="text" id="fDispo" data-mic data-patient-field="disposition" value="${esc(p.disposition)}" placeholder="PT/OT, auth, meds-to-beds, family ride…" /></div>
+            <input type="text" id="fDispo" data-patient-field="disposition" value="${esc(p.disposition)}" placeholder="PT/OT, auth, meds-to-beds, family ride…" /></div>
         ` : ''}
         ${tab === 'ifthen' ? `
           <div class="field"><label for="fContingencies">Cross-cover if / then</label>
-            <textarea id="fContingencies" rows="6" data-mic data-patient-field="contingencies" placeholder="IF MAP < 65 after 500 mL → call ICU…">${esc(p.contingencies)}</textarea></div>
+            <textarea id="fContingencies" rows="6" data-patient-field="contingencies" placeholder="IF MAP < 65 after 500 mL → call ICU…">${esc(p.contingencies)}</textarea></div>
           ${contMissing ? '<p class="hint-warn">This patient is marked ' + esc(pMeta.label) + ' and has no contingencies for overnight cover.</p>' : ''}
         ` : ''}
       </div>
     `;
 
-    decorateMics(el.detailPane);
     bindDetailPaneEvents(p);
   }
 
@@ -887,7 +851,7 @@
     const rows = [...openTasks, ...doneTasks];
     return `
       <form id="addTaskForm" class="task-add-bar">
-        <input type="text" id="newTaskInput" data-mic placeholder="Add a task…" autocomplete="off" />
+        <input type="text" id="newTaskInput" placeholder="Add a task…" autocomplete="off" />
         <select id="newTaskCategory" aria-label="Category">
           ${TASK_CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
         </select>
@@ -931,12 +895,12 @@
               <div class="consult-recs-drawer">
                 <div class="field">
                   <div class="field-head"><label for="cRaw-${esc(c.id)}">Paste consult note</label><button type="button" class="link-btn" data-paste-clip-consult="${esc(c.id)}">Paste clipboard</button></div>
-                  <textarea id="cRaw-${esc(c.id)}" rows="4" data-mic data-consult-raw="${esc(c.id)}" placeholder="Boilerplate is stripped and recommendations condensed below">${esc(c.rawRecs || '')}</textarea>
+                  <textarea id="cRaw-${esc(c.id)}" rows="4" data-consult-raw="${esc(c.id)}" placeholder="Boilerplate is stripped and recommendations condensed below">${esc(c.rawRecs || '')}</textarea>
                 </div>
                 <div class="field">
                   <div class="field-head"><label for="cCond-${esc(c.id)}">Condensed (goes into the note)</label>
                     <span class="row-gap"><button type="button" class="link-btn" data-recondense-consult="${esc(c.id)}">Re-condense</button><button type="button" class="link-btn" data-push-consult-ap="${esc(c.id)}">Add to plan</button></span></div>
-                  <textarea id="cCond-${esc(c.id)}" rows="2" data-mic data-consult-condensed="${esc(c.id)}">${esc(c.condensedNotes || c.notes || '')}</textarea>
+                  <textarea id="cCond-${esc(c.id)}" rows="2" data-consult-condensed="${esc(c.id)}">${esc(c.condensedNotes || c.notes || '')}</textarea>
                 </div>
               </div>` : ''}
           </div>`;
@@ -944,7 +908,7 @@
       </div>
 
       <form id="addConsultForm" class="consult-add-row">
-        <input type="text" id="newConsultService" data-dictate-replace="true" placeholder="Service" required />
+        <input type="text" id="newConsultService" placeholder="Service" required />
         <input type="text" id="newConsultNotes" placeholder="Key recs (optional)" />
         <button type="submit" class="btn btn-sm btn-secondary">Add</button>
         <button type="button" class="btn btn-sm btn-ghost" id="togglePasteNewConsultBtn">${pasteNewConsultOpen ? 'Cancel paste' : 'Paste a note…'}</button>
@@ -969,14 +933,14 @@
     p.updatedAt = new Date().toISOString();
   }
 
-  function setPriorityWithUndo(p, priority, viaVoice = false) {
+  function setPriorityWithUndo(p, priority) {
     const prev = p.priority;
     if (prev === priority) return;
     p.priority = priority;
     touch(p);
     saveState();
     renderAll();
-    showToast(`${viaVoice ? 'Voice: ' : ''}Rm ${p.room} → ${PRIORITY_META[priority].label}`, viaVoice ? 'voice' : 'info', {
+    showToast(`Rm ${p.room} → ${PRIORITY_META[priority].label}`, 'info', {
       label: 'Undo',
       onClick: () => { p.priority = prev; touch(p); saveState(); renderAll(); }
     });
@@ -1441,7 +1405,6 @@
     if (!modalEl) return;
     if (modalEl.id === 'alarmAlertModal') return; // alarms close only through their own buttons
     modalEl.classList.add('hidden');
-    if (modalEl === el.patientModal && SpeechEngine.getMode() === 'freestyle') SpeechEngine.stop();
   }
 
   function applyFreestyleIntake(rawText) {
@@ -1452,7 +1415,7 @@
       if (summaryEl) { summaryEl.innerHTML = ''; summaryEl.classList.add('hidden'); }
       return;
     }
-    const parsed = SpeechEngine.parsePatientFormDictation(clean);
+    const parsed = SummaryParser.parse(clean);
     pendingFreestyleExtras = parsed;
 
     const set = (id, v) => { if (v !== undefined && v !== null && v !== '') $(id).value = v; };
@@ -1500,11 +1463,7 @@
 
     const transcriptEl = $('pfFreestyleTranscript');
     transcriptEl.value = '';
-    $('pfVoiceInterim').classList.add('hidden');
     $('pfAutoExtractedSummary').classList.add('hidden');
-    $('pfVoiceStatus').textContent = window.location.protocol === 'file:'
-      ? 'Tip: the browser mic is blocked on file:// — open the installed app, or press Win + H inside the box.'
-      : '';
     $('intakeDetails').open = !patient;
 
     openModal(el.patientModal);
@@ -1513,8 +1472,6 @@
 
   el.patientForm.addEventListener('submit', e => {
     e.preventDefault();
-    if (SpeechEngine.getMode() === 'freestyle') SpeechEngine.stop();
-
     const id = $('pfId').value;
     const now = new Date().toISOString();
     const extras = pendingFreestyleExtras || {};
@@ -1691,151 +1648,6 @@
     }
     window.print();
   });
-
-  /* ========================================================================
-     Voice
-     ======================================================================== */
-  const isTextField = node => node && (node.tagName === 'TEXTAREA'
-    || (node.tagName === 'INPUT' && /^(text|search|number|)$/i.test(node.type || '')));
-
-  function fieldLabel(node) {
-    if (!node) return '';
-    const lbl = node.id ? document.querySelector(`label[for="${node.id}"]`) : null;
-    return (lbl?.textContent || node.placeholder || 'field').replace(/\s*\(.*$/, '').replace(/\*$/, '').trim();
-  }
-
-  SpeechEngine.init({
-    onConsentNeeded() {
-      openModal($('voiceConsentModal'));
-    },
-    onStatusChange({ listening, mode }) {
-      el.fabMic.classList.toggle('is-listening', listening);
-      el.voiceBanner.classList.toggle('hidden', !listening);
-      if (listening) {
-        el.voiceBannerMode.textContent = mode === 'command' ? 'Listening for commands' : 'Dictating';
-        el.voiceTranscript.textContent = mode === 'command' ? 'Try "mark labs reviewed" or "add task recheck K"' : '';
-      }
-      el.fabMicLabel.textContent = listening ? (mode === 'command' ? 'Commands' : 'Dictating') : '';
-    },
-    onInterim(text) {
-      if (text) el.voiceTranscript.textContent = `"${text}"`;
-    },
-    onCommandResult(transcript) {
-      handleVoiceCommand(transcript);
-    },
-    onError(msg) {
-      showToast(msg, 'error');
-    }
-  });
-
-  // Floating mic: keep focus in the field the user was typing in
-  el.fabMic.addEventListener('mousedown', e => e.preventDefault());
-  el.fabMic.addEventListener('click', () => {
-    const active = document.activeElement;
-    if (SpeechEngine.getMode()) { SpeechEngine.stop(); return; }
-    if (isTextField(active)) {
-      const ok = SpeechEngine.toggleDictation(active, el.fabMic);
-      if (ok) showToast(`Dictating into ${fieldLabel(active)}`, 'voice');
-    } else {
-      SpeechEngine.startCommandMode(true);
-    }
-  });
-
-  function handleVoiceCommand(transcript) {
-    const cmd = SpeechEngine.parseVoiceCommand(transcript, activePatients());
-    const activePt = getSelectedPatient();
-    const needPt = () => { if (!activePt) showToast('Select a patient first', 'error'); return Boolean(activePt); };
-
-    switch (cmd.type) {
-      case 'STOP_LISTENING':
-        SpeechEngine.stop();
-        return;
-      case 'OPEN_SIGNOUT':
-        openSignoutModal(cmd.mode || 'shift');
-        return;
-      case 'SELECT_PATIENT':
-        selectPatient(cmd.patientId);
-        showToast(`Voice: ${cmd.label}`, 'voice');
-        return;
-      case 'STEP_PATIENT': {
-        const list = getFilteredSortedPatients();
-        if (!list.length) return;
-        const idx = list.findIndex(p => p.id === state.selectedPatientId);
-        const next = list[(idx + cmd.delta + list.length) % list.length];
-        selectPatient(next.id);
-        showToast(`Voice: Rm ${next.room} — ${next.name}`, 'voice');
-        return;
-      }
-      case 'SET_PRIORITY':
-        if (needPt()) setPriorityWithUndo(activePt, cmd.priority, true);
-        return;
-      case 'CHECK_ALL_PREROUND':
-        if (!needPt()) return;
-        activePt.checklist = activePt.checklist || createEmptyChecklist();
-        CHECKLIST_DEFINITIONS.preround.forEach(d => { activePt.checklist[d.id] = true; });
-        touch(activePt); saveState(); renderAll();
-        showToast(`Voice: pre-round complete for Rm ${activePt.room}`, 'voice');
-        return;
-      case 'SET_CHECKLIST':
-        if (!needPt()) return;
-        activePt.checklist = activePt.checklist || createEmptyChecklist();
-        cmd.ids.forEach(id => { activePt.checklist[id] = cmd.value; });
-        touch(activePt); saveState(); renderAll();
-        showToast(`Voice: ${cmd.value ? 'checked' : 'unchecked'} ${cmd.ids.join(', ')}`, 'voice');
-        return;
-      case 'ADD_TASK':
-        if (!needPt()) return;
-        activePt.tasks = activePt.tasks || [];
-        activePt.tasks.unshift({ id: uid('t'), text: cmd.text, category: cmd.category, urgent: cmd.urgent, done: false, createdAt: new Date().toISOString() });
-        touch(activePt); saveState(); renderAll();
-        showToast(`Voice: added ${cmd.urgent ? 'STAT ' : ''}task`, 'voice');
-        return;
-      case 'ADD_CONSULT':
-        if (!needPt()) return;
-        activePt.consults = activePt.consults || [];
-        activePt.consults.push({ id: uid('c'), service: cmd.service, status: 'Pending', notes: cmd.notes });
-        touch(activePt); saveState(); renderAll();
-        showToast(`Voice: added ${cmd.service} consult`, 'voice');
-        return;
-      case 'SET_FIELD':
-        if (!needPt()) return;
-        activePt[cmd.field] = cmd.text;
-        touch(activePt); saveState(); renderAll();
-        showToast(`Voice: ${cmd.label} updated`, 'voice');
-        return;
-      case 'APPEND_FIELD':
-        if (!needPt()) return;
-        activePt[cmd.field] = activePt[cmd.field] ? `${activePt[cmd.field]}\n${cmd.text}` : cmd.text;
-        touch(activePt); saveState(); renderAll();
-        showToast(`Voice: ${cmd.field === 'contingencies' ? 'if/then' : 'notes'} updated`, 'voice');
-        return;
-      case 'SEARCH':
-        searchQuery = cmd.query;
-        el.searchInput.value = cmd.query;
-        state.ui.censusCollapsed = false;
-        applyUiShellState();
-        renderCensusList();
-        return;
-      case 'ADD_REMINDER_REL':
-      case 'ADD_REMINDER_AT': {
-        const due = cmd.type === 'ADD_REMINDER_REL'
-          ? new Date(Date.now() + cmd.minutes * 60000)
-          : ReminderEngine.computeDueFromTimeString(cmd.timeStr);
-        if (!due) return;
-        ReminderEngine.addReminder({
-          text: cmd.text,
-          dueDate: due,
-          patientId: activePt?.id || null,
-          patientLabel: activePt ? `Rm ${activePt.room} · ${activePt.name}` : '',
-          playSound: true
-        });
-        showToast(`Voice: alarm at ${due.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 'voice');
-        return;
-      }
-      default:
-        showToast(`Didn't catch a command in "${cmd.raw}"`, 'voice');
-    }
-  }
 
   /* ========================================================================
      New hospital day
@@ -2118,7 +1930,7 @@
   $('resetDemoBtn').addEventListener('click', () => {
     if (!confirm('Replace your current census with the 14 test patients?')) return;
     takeSnapshot('before loading test patients');
-    const keep = { theme: state.theme, customDotPhrases: state.customDotPhrases, starredDotPhrases: state.starredDotPhrases, customMedicalVocab: state.customMedicalVocab, planBuilderSettings: state.planBuilderSettings, voiceEnabled: state.voiceEnabled };
+    const keep = { theme: state.theme, customDotPhrases: state.customDotPhrases, starredDotPhrases: state.starredDotPhrases, planBuilderSettings: state.planBuilderSettings };
     state = { ...getDefaultAppState(), ...keep, patients: getInitialTestPatients() };
     state.selectedPatientId = state.patients[0]?.id || null;
     ensureUiState();
@@ -2600,7 +2412,6 @@
   $('clearCensusQuickBtn').addEventListener('click', clearEntireCensus);
   $('openSignoutBtn').addEventListener('click', () => openSignoutModal('shift'));
   $('addPatientBtn').addEventListener('click', () => openPatientModal(null));
-  $('stopVoiceBannerBtn').addEventListener('click', () => SpeechEngine.stop());
 
   el.searchInput.addEventListener('input', e => {
     searchQuery = e.target.value;
@@ -2613,63 +2424,6 @@
     renderCensusList();
   });
 
-  function renderMedVocabList() {
-    const listEl = $('medVocabList');
-    $('medVocabStatsPill').textContent = `· ${SpeechEngine.getLexiconSize().toLocaleString()} terms recognized`;
-    const rules = state.customMedicalVocab || [];
-    if (!rules.length) {
-      listEl.innerHTML = '<span class="small-muted">None yet.</span>';
-      return;
-    }
-    listEl.innerHTML = rules.map((r, i) => `
-      <span class="vocab-chip">"${esc(r.heard)}" → <strong>${esc(r.replace)}</strong>
-        <button type="button" data-del-vocab="${i}" aria-label="Remove">&times;</button></span>`).join('');
-    listEl.querySelectorAll('[data-del-vocab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.customMedicalVocab.splice(Number(btn.dataset.delVocab), 1);
-        SpeechEngine.setCustomVocab(state.customMedicalVocab);
-        saveState();
-        renderMedVocabList();
-      });
-    });
-  }
-
-  $('addMedVocabForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const heard = $('medVocabHeard').value.trim();
-    const replace = $('medVocabReplace').value.trim();
-    if (!heard || !replace) return;
-    if (!Array.isArray(state.customMedicalVocab)) state.customMedicalVocab = [];
-    state.customMedicalVocab.unshift({ heard, replace });
-    SpeechEngine.setCustomVocab(state.customMedicalVocab);
-    saveState();
-    $('medVocabHeard').value = '';
-    $('medVocabReplace').value = '';
-    renderMedVocabList();
-  });
-
-  // Voice on/off (cloud speech needs the user to see where audio goes first)
-  $('voiceToggleBtn').addEventListener('click', () => {
-    closeToolsMenu();
-    if (state.voiceEnabled) {
-      state.voiceEnabled = false;
-      saveState();
-      applyVoiceSetting();
-      showToast('Voice off');
-    } else {
-      openModal($('voiceConsentModal'));
-    }
-  });
-  $('voiceConsentOkBtn').addEventListener('click', () => {
-    state.voiceEnabled = true;
-    saveState();
-    applyVoiceSetting();
-    closeModal($('voiceConsentModal'));
-    showToast('Voice on. Tap the mic again to start.', 'voice');
-  });
-
-  $('voiceHelpBtn').addEventListener('click', () => { closeToolsMenu(); renderMedVocabList(); openModal(el.voiceHelpModal); });
-
   document.querySelectorAll('[data-close-modal]').forEach(btn => {
     btn.addEventListener('click', () => closeModal($(btn.dataset.closeModal)));
   });
@@ -2679,7 +2433,7 @@
     });
   });
 
-  // Keyboard: Esc, Alt+M voice, Alt+S sign-out, Alt+P note, Alt+B Plan Builder, Alt+R alarms
+  // Keyboard: Esc, Alt+S sign-out, Alt+P note, Alt+B Plan Builder, Alt+R alarms
   document.addEventListener('keydown', e => {
     // the lock screen has no way out except unlocking (Esc still cancels a backup passphrase on top of it)
     if (LockScreen.isOpen() && $('passModal').classList.contains('hidden')) return;
@@ -2691,13 +2445,11 @@
       closeAllPopovers();
       const open = [...document.querySelectorAll('.modal-backdrop:not(.hidden)')];
       if (open.length) closeModal(open[open.length - 1]); // close only the top-most dialog
-      else if (SpeechEngine.getMode()) SpeechEngine.stop();
       return;
     }
     if (!e.altKey) return;
     const k = e.key.toLowerCase();
     const map = {
-      m: () => SpeechEngine.startCommandMode(true),
       s: () => openSignoutModal('shift'),
       p: () => focusNote(),
       b: () => PlanBuilder?.open(),
@@ -2714,43 +2466,8 @@
     }
   });
 
-  // Per-field mic buttons (added by decorateMics) — delegated
-  document.addEventListener('click', e => {
-    const micBtn = e.target.closest('[data-dictate-target]');
-    if (!micBtn) return;
-    e.preventDefault();
-    const targetEl = $(micBtn.dataset.dictateTarget);
-    if (targetEl) SpeechEngine.toggleDictation(targetEl, micBtn);
-  });
-
-  // Freestyle intake inside Add patient
+  // Paste-a-summary intake inside Add patient
   const pfTranscriptEl = $('pfFreestyleTranscript');
-  const pfInterimEl = $('pfVoiceInterim');
-  const pfStatusEl = $('pfVoiceStatus');
-  $('dictateFullPatientBtn').addEventListener('click', () => {
-    SpeechEngine.startFreestyleSession({
-      buttonEl: $('dictateFullPatientBtn'),
-      onStateChange(listening) {
-        $('dictateFullPatientLabel').textContent = listening ? 'Stop dictation' : 'Start dictation';
-        pfStatusEl.textContent = listening ? 'Listening — fields fill in as you talk.' : '';
-        if (!listening) pfInterimEl.classList.add('hidden');
-      },
-      onInterim(text) {
-        pfInterimEl.textContent = text ? `"${text}"` : '';
-        pfInterimEl.classList.toggle('hidden', !text);
-      },
-      onAppendFinal(chunk) {
-        if (!chunk) return;
-        const cur = pfTranscriptEl.value.trim();
-        pfTranscriptEl.value = cur ? `${cur} ${chunk}` : chunk;
-        applyFreestyleIntake(pfTranscriptEl.value);
-      },
-      onError(msg) {
-        pfStatusEl.textContent = msg;
-      }
-    });
-  });
-
   let freestyleParseTimer = null;
   pfTranscriptEl.addEventListener('input', () => {
     clearTimeout(freestyleParseTimer);
@@ -2836,6 +2553,5 @@
     });
   }
 
-  decorateMics(document);
   loadInitialState();
 })();

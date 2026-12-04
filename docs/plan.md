@@ -2,7 +2,7 @@
 
 *Written 2026-11-24 against `main` at `5a939f7`.*
 *Revised the same day at Anton's request: PWA first (Android first), then calculators, then the on-device database, then encryption as its own phase, then on-device voice.*
-*Status: phases 1 and 2 are merged (PRs #2–#6), apart from the manual checks. Phase 3 is merged (PRs #8, #9). Phase 4 (encryption) is built and in review (2026-11-25), with 12 recovery words pending Anton's confirmation. Phase 5 (on-device voice, Beta) is in progress.*
+*Status: phases 1 and 2 are merged (PRs #2–#6), apart from the manual checks. Phase 3 is merged (PRs #8, #9). Phase 4 (encryption) is built and in review (2026-11-25), with 12 recovery words pending Anton's confirmation. Phase 5 (voice) was dropped on 2026-12-04: dictation and voice commands are removed from the app (see Phase 5 below).*
 
 Individual tasks are tracked separately (planned as GitHub issues). This file is the design and order of work; update it when a decision changes.
 
@@ -16,12 +16,12 @@ Five phases. After each one the app works:
 | **2. Tested calculators** | Calculator math moves into pure functions with known-answer tests, plus tests for dictation clean-up and voice commands. | 1–2 days |
 | **3. On-device database + device transfer** | Patient data moves from the single `localStorage` blob to an IndexedDB database (Dexie), one record per patient. Export/import between phone and laptop merges changes instead of overwriting. Still unencrypted. | 3–4 days |
 | **4. Encryption** | Passphrase unlock, recovery words, every record encrypted (AES-GCM), stronger encrypted export. No new migration: phase 3's database is built for it. | 2–3 days |
-| **5. On-device voice** | Voice runs on the device: Vosk for commands, Whisper/Moonshine for dictation. Cloud speech only as an explicit opt-in. | 3–4 days |
+| **5. ~~On-device voice~~ — dropped** | Tested 2026-12-04 and dropped: dictation was too inaccurate for clinical numbers. All voice input is removed from the app. | – |
 | Later, optional | Tauri (desktop) or Capacitor (app stores) wrapper, only if the PWA hits a hard wall. | 3–5 days each |
 
 > ⚠️ **No real patient data until phase 4 ships and passes its checks.** Until then, everything the app stores sits in plain text on each device: in `localStorage` during phases 1–2, and in IndexedDB during phase 3. Phases 1–3 are for test patients only. The README and a small banner in the app say this until phase 4 removes it.
 >
-> Between phases 4 and 5, real patients are fine, but keep **Voice set to Off**. Cloud voice sends audio to Google/Apple/Microsoft, and on-device voice arrives only in phase 5.
+> After phase 4, real patients are fine. The app has no voice input (removed 2026-12-04), so no audio is recorded or sent anywhere.
 
 **Ground rules for every phase** (from your decisions):
 - Plain JS, `<script>` tags, no React, no runtime npm packages, no build step (pnpm only for dev tooling: local server and headless tests). Libraries are copied into `vendor/`, with their exact versions noted in `vendor/VERSIONS.md`. No CDN at runtime.
@@ -296,37 +296,28 @@ Manual, on both devices:
 
 ---
 
-## Phase 5 · On-device voice
+## Phase 5 · Voice — dropped (2026-12-04)
 
-**Goal:** dictation and voice commands work with no audio leaving the device. Cloud speech is only an explicit opt-in.
+**Decision (Alexey, 2026-12-04):** remove all voice input from the app: dictation, voice commands, the floating mic,
+the per-field mics, Voice help and personal corrections, and the cloud speech option. Reasons: dictation was too
+inaccurate for clinical numbers, and cloud speech sends audio off the device.
 
-**Ships as Beta (Anton, 2026-11-24).** The setting reads **On-device (Beta)**, a small Beta badge sits by the mic while on-device voice is active, a one-time note says it is experimental, and a feature flag can hide the option entirely.
+**What the test showed** (`labs/voice-bench.html`, laptop: Windows, 8 cores, 16 GB, Intel Xe2 graphics, Chrome):
 
-**Step 1, the test page (done first):** `labs/voice-bench.html` measures Vosk command delay and Whisper/Moonshine dictation speed on the actual phone and laptop before the app integration starts. Vendored: vosk-browser 0.0.8 (patched so it runs without `'unsafe-eval'`) and transformers.js 3.8.1 with its ONNX runtime files. Shared pieces already live in `src/speech/`: `voice-grammar.js` (command vocabulary + number-word clean-up), `voice-audio.js` (16 kHz mic capture), `voice-worker.js` (Whisper/Moonshine in a module worker).
+- **Vosk commands:** loaded in 21 s and answered 0.3–0.9 s after speaking. "Dispo" isn't in the small English
+  model's dictionary, so "set room 12 dispo to SNF" failed until it was said as "disposition".
+- **Whisper small.en (WebGPU, fp32):** a 925 MB download and 6.6 min to load; 30 s of speech took 26 s to transcribe.
+  It turned "potassium three point six" into "K 1.6" and garbled "diuresed three liters" and "transition to oral
+  furosemide". The app's clean-up only renames drugs, so the errors were Whisper's.
+- The phone wasn't tested for voice; it had already run out of memory with the language model test.
 
-Note: `parseVoiceCommand` has no "set room 12 dispo to SNF" form today, and rooms must be 3–4 digits to select. `VoiceGrammar.splitRoomPrefix` turns it into "select room 12" + "set dispo SNF"; the app integration (step 2) wires that up.
+**What was removed:** `src/speech/` (`speech.js` and the on-device voice files), `labs/voice-bench.*`,
+`vendor/vosk-browser/`, `vendor/transformers/` (3.8.1), `scripts/vendor/patch-vosk.py`, and the voice tests.
+Saved `voiceEnabled` and `customMedicalVocab` settings are dropped when an older save loads.
 
-| File | Change |
-|---|---|
-| `voice.js` | **New adapter.** `Voice.start({ mode: 'command' \| 'dictation', onPartial, onFinal, onError })`, `Voice.stop()`, `Voice.status()`, `Voice.setEngine(name)`. |
-| `voice-webspeech.js` | Holds today's recognition code, moved out of `speech.js` (`createRecognition`, `startCommandMode`, `toggleDictation`, `startFreestyleSession`, `startOneShot`). It's used only after the consent notice. |
-| `voice-vosk.js` | The command engine: vosk-browser and a small English model. Its grammar is built from the phrases `parseVoiceCommand` understands, plus room numbers and patient first names from the current census. That makes it fast and accurate for a closed vocabulary. |
-| `voice-whisper.js` + `voice-worker.js` | The dictation engine: transformers.js in a Web Worker. It runs Whisper `small.en` (or `base.en`) on the laptop, and Moonshine base on the phone or when `navigator.deviceMemory < 8`. It records until a pause, transcribes, then passes the text through `formatMedicalDictation`. The custom vocab goes in as the prompt. |
-| `speech.js` | Keeps the text side: `formatMedicalDictation`, `parseVoiceCommand`, `parsePatientFormDictation`, the medical lexicon and the custom vocab. The `SpeechEngine` global keeps its name and methods and hands the work to `Voice`, so the call sites in `app.js` barely change. |
-| Settings | Phase 1's stopgap becomes one setting, **Voice: Off / On-device / Cloud**, in the existing settings panel. Off stays the default, and Cloud shows the consent notice once. |
-| `vendor/` | Local copies of vosk-browser and transformers.js. |
-| Models | Downloaded once from Hugging Face on first use, with the size shown and a progress bar, then cached on the device. The CSP's `connect-src` gains `https://huggingface.co https://*.hf.co` for this download only. Alternative: host the model files yourself, so the app never talks to a third party. That costs ~100–250 MB of hosting. |
-| `tests/voice.test.js` | Tests the adapter with a fake engine: Off never starts an engine, Cloud requires consent, and final text always goes through `formatMedicalDictation`. |
-
-**Risks:** in-browser Whisper is heavy on phones: it uses a lot of memory and battery and adds a second or two of delay per utterance. **Test on your actual phone on the first day of this phase**, before building the full integration. GitHub Pages can't send the headers that multi-threaded WebAssembly needs, so the engines run single-threaded, or on WebGPU where it's available. If dictation on the iPhone is too slow, the fallbacks are Moonshine tiny, commands only on the phone, or the Capacitor wrapper below with native on-device speech.
-
-**Done when:** in airplane mode on both devices, "set room 12 dispo to SNF" works, a 30-second dictation lands in the note, and the network panel shows no audio requests.
-
-### Data migration
-
-None. The voice setting defaults to Off for everyone. The custom vocabulary is read from the encrypted settings row.
-
-**Size:** 3–4 days.
+**What was kept:** the patient form's "Paste a summary to fill the fields" box. Its parser and text clean-up moved,
+unchanged, to `src/clinical/summary-parser.js` (`SummaryParser.parse`, `SummaryParser.normalize`), with the old
+dictation clean-up tests now in `tests/summary-parser.test.js`.
 
 ---
 
@@ -338,7 +329,7 @@ None. The voice setting defaults to Off for everyone. The custom vocabulary is r
 
 **Step 1, the test page:** `labs/llm-bench.html` (+ `llm-bench.js`, `llm-worker.js`, `llm-bench.css`). It loads the model in a module worker and runs three tasks on one fictional patient: a hospital course draft, an I-PASS sign-out, and dictation → `{ subjective, exam, assessment_plan }` JSON. It reports load time, time to first word, tokens per second, whether the JSON is valid, and flags every number in the output that the chart doesn't contain. Vendored: transformers.js **4.3.2** in `vendor/transformers-v4/` (v3.8.1 has no Gemma 4 support), next to the 3.8.1 copy voice uses, with its `asyncify` WebAssembly runtime so it never falls back to a CDN.
 
-**Possible features, only if step 1 is fast enough:** a draft hospital course in the discharge flow, a draft I-PASS summary in sign-out, and sorting a dictation into note fields. Always a draft the physician edits, never written into the chart on its own. Not for calculators or image reading.
+**Possible features, only if step 1 is fast enough:** a draft hospital course in the discharge flow, a draft I-PASS summary in sign-out, and sorting a dictation into note fields (dropped with voice). Always a draft the physician edits, never written into the chart on its own. Not for calculators or image reading.
 
 **Results, 2026-12-04 (Gemma 4 E4B, q4f16, WebGPU):**
 
@@ -351,11 +342,11 @@ None. The voice setting defaults to Off for everyone. The custom vocabulary is r
 - Both drafts said "admitted on hospital day four" (the chart says she is *on* day 4). Write "Today is hospital day N" in real prompts.
 - The hospital course was accurate but vague (dropped fluid balance, weights and the creatinine trend). Ask for those explicitly.
 - The I-PASS draft had empty contingencies and dropped code status, anticoagulation and AF. The app's own sign-out, built from Tasks and If/then, is better; at most the model could tighten the one-line summary.
-- The dictation → JSON task was the strongest: correct, complete and valid. Spoken numbers stay as words ("one point three"), so the output should still pass through `formatMedicalDictation`.
+- The dictation → JSON task was the strongest: correct, complete and valid. Spoken numbers stay as words ("one point three"), so the output would still need the clean-up in `SummaryParser.normalize`.
 
 **Decisions (Alexey, 2026-12-04):** keep any model on the device; no cloud model, even with a BAA. Laptop only: the phone can't hold the model in the browser.
 
-**Candidate features, in order:** (1) dictation → Subjective / Exam / A&P fields, shown for review before anything is filled in; (2) a draft hospital course in the discharge flow. Both load the model once per shift (about 2 minutes) and take 40–60 s per draft.
+**Candidate features:** a draft hospital course in the discharge flow. (Dictation → Subjective / Exam / A&P fields was first, but voice was removed on 2026-12-04; the same sorting could still work on typed or pasted text.) It would load the model once per shift (about 2 minutes) and take 40–60 s per draft.
 
 **Open questions:** where to host a converted MedGemma 2 (several GB, too big for GitHub Pages, and the HAI-DEF terms need checking before re-hosting), whether it writes better drafts than Gemma 4 E4B, and whether one transformers.js version can serve both voice and this.
 
@@ -368,7 +359,7 @@ Only if the PWA hits a hard wall.
 - **Tauri (desktop):** a small native app around the same files. It gains real files on disk (an encrypted backup you can see in Finder) and native whisper.cpp for faster dictation. It costs a Rust toolchain, and signing/notarization on macOS.
 - **Capacitor (iOS/Android):** the same files in an app-store shell. It gains native on-device speech (Apple/Google), Keychain/Keystore for the data key, and Face ID unlock. It costs Xcode/Android Studio, store accounts, and app review.
 
-Both reuse `store.js` and `voice.js` as they are, which is why the plan puts storage and voice behind those two modules.
+Both reuse `store.js` as it is, which is why the plan puts all storage behind that one module.
 
 ---
 
@@ -384,11 +375,9 @@ src/core/       app.js  data.js  pwa.js
                 store.js       Dexie, one record per patient (3); encryption (4)
                 transfer.js    export / import / merge                           phase 3
                 crypto.js      kept; 600k iterations, reads old files            phase 4
-src/clinical/   calc.js (phase 2)  algorithms.js  dotphrases.js
+src/clinical/   calc.js (phase 2)  algorithms.js  dotphrases.js  summary-parser.js
 src/features/   planbuilder.js  progressnote.js  exambuilder.js  physical-exam-builder.js  reminders.js  signout.js
-src/speech/     speech.js      kept: text clean-up + command parsing
-                voice.js  voice-webspeech.js  voice-vosk.js  voice-whisper.js  voice-worker.js   phase 5
-vendor/         dexie, vosk-browser, transformers.js  (+ VERSIONS.md)
+vendor/         dexie, bip39, transformers-v4 (test page only)  (+ VERSIONS.md)
 tests/          index.html  harness.js  *.test.js
 ```
 
@@ -396,11 +385,10 @@ Removed: `server.ps1` and `Start-Hospitalist-Tracker.bat`. On your machine, dele
 
 ## Release checklist
 
-Run on both devices after phase 4, before any real patient. Re-run the voice items after phase 5.
+Run on both devices after phase 4, before any real patient.
 
 - [ ] `pnpm test` (tests/index.html) all green
 - [ ] Airplane mode: open, unlock, add a patient, print sign-out
-- [ ] Voice is Off (until phase 5); after phase 5, dictation and a voice command work in airplane mode
 - [ ] Network panel: no requests leave the device during a full session
 - [ ] IndexedDB and `localStorage` contain no readable patient text
 - [ ] A wrong passphrase fails; the recovery words work

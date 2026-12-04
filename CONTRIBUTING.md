@@ -29,17 +29,11 @@ A test shown as `○ TODO` is waiting for a clinical value to be filled in from 
 All tests must be green before you open a pull request; GitHub Actions runs `pnpm test` on every pull request.
 Also click through the screens you changed with the browser console open and check for errors.
 
-## On-device voice test (beta)
-`labs/voice-bench.html` checks whether on-device speech runs well enough on a device before it goes into the app:
-Vosk for commands, Whisper or Moonshine for dictation. It shows load times, the delay for a command, and how long
-a 30-second dictation takes, then gives a **Copy results** block. Models download once from Hugging Face
-(Vosk's from the vosk-browser demo site) and the browser keeps them. Audio stays on the device. Use made-up phrases only.
-
-- **Laptop:** `pnpm dev`, then open `http://localhost:8000/labs/voice-bench.html` in Chrome or Edge.
-- **Android phone:** the mic only works on https or localhost. Either open
-  `https://alexeybelevich1-a11y.github.io/RoundingOS/labs/voice-bench.html` once GitHub Pages is on, or plug the
-  phone into the laptop with USB debugging on, run `pnpm dev`, open `chrome://inspect/#devices` on the laptop,
-  turn on **Port forwarding** for `8000 → localhost:8000`, and open `http://localhost:8000/labs/voice-bench.html` in Chrome on the phone.
+## On-device language model test (beta)
+`labs/llm-bench.html` checks whether a medical language model runs well enough on a device: load time, time to
+first word, speed, and whether the output sticks to the chart. Use made-up patients only. Open
+`https://alexeybelevich1-a11y.github.io/RoundingOS/labs/llm-bench.html` in Chrome or Edge, or run `pnpm dev` and open
+`http://localhost:8000/labs/llm-bench.html`. Results so far are in `docs/plan.md`.
 
 ## Branches and pull requests
 

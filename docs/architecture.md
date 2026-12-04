@@ -13,19 +13,17 @@ styles/styles.css           all styles (light, dark, sepia)
 icons/                      app icons
 src/
   core/       app.js (controller, loads last)  data.js  crypto.js  store.js  retention.js  transfer.js  pwa.js
-  clinical/   calc.js (calculators)  algorithms.js  dotphrases.js (templates)
+  clinical/   calc.js (calculators)  algorithms.js  dotphrases.js (templates)  summary-parser.js (paste a summary)
   features/   planbuilder.js  progressnote.js  exambuilder.js  physical-exam-builder.js  reminders.js  signout.js
-  speech/     speech.js (dictation clean-up, voice commands)
-              voice-grammar.js  voice-audio.js  voice-capture-worklet.js  voice-worker.js   (on-device voice, beta)
-vendor/       dexie/ (Dexie 4.4.7)  vosk-browser/ (0.0.8, patched)  transformers/ (3.8.1)  VERSIONS.md
-labs/         voice-bench.html  (on-device voice test page; not loaded by the app)
+vendor/       dexie/ (Dexie 4.4.7)  bip39/  transformers-v4/ (4.3.2, test page only)  VERSIONS.md
+labs/         llm-bench.html  (on-device language model test page; not loaded by the app)
 tests/        index.html  harness.js  *.test.js  ui-baseline/
 scripts/      serve.mjs (pnpm dev)  test.mjs (pnpm test)
 docs/         architecture.md  plan.md  user-guide.md
 ```
 
 Files are grouped by role: `src/core` runs the app, `src/clinical` holds clinical math and content (no DOM),
-`src/features` holds one screen or tool per file, `src/speech` holds voice. Paths in `index.html`, `sw.js`
+`src/features` holds one screen or tool per file. Paths in `index.html`, `sw.js`
 and `tests/index.html` are relative to the repo root, which GitHub Pages serves as is.
 
 `index.html` holds all markup (no inline scripts or handlers) and loads these plain scripts in this order
@@ -48,7 +46,7 @@ and `tests/index.html` are relative to the repo root, which GitHub Pages serves 
 | `src/clinical/calc.js` | `Calc` | Bedside calculators as pure functions (numbers in, result out, `null` on missing input, no DOM) |
 | `src/features/planbuilder.js` | `PlanBuilder` | Plan Builder templates; draws the calculators and calls `Calc` |
 | `src/features/reminders.js` | `ReminderEngine` | Alarms and reminders |
-| `src/speech/speech.js` | `SpeechEngine` | Web Speech recognition, dictation clean-up, voice-command parsing |
+| `src/clinical/summary-parser.js` | `SummaryParser` | Turns a pasted patient summary into patient form fields (pure text, no DOM) |
 | `src/features/signout.js` | `SignOutEngine` | I-PASS sign-out text |
 | `src/core/app.js` | (none, IIFE) | Main controller; loads last |
 
@@ -72,7 +70,7 @@ and `app.js` stays last. There are no imports or bundling.
 ### `app.js` controller
 
 - One in-memory `state` object (from `getDefaultAppState()`) holds the census, settings, UI state,
-  dot phrases, reminders and custom vocabulary.
+  dot phrases and reminders.
 - Every change mutates `state`, then calls `saveState()` (about 70 call sites, synchronous) and re-renders.
 - `renderAll()` redraws the census summary, census list, detail pane, right dock, and the Plan Builder if open.
   Rendering builds HTML strings; user text goes through `esc()` (`signout.js` has `escHtml`, `exambuilder.js` has `esc`).
@@ -94,8 +92,7 @@ and `app.js` stays last. There are no imports or bundling.
   rollover once archived, and deleted after the window in `state.retention` (defaults: archive right away, delete
   after 30 days), from the database and from snapshots. Settings & backup → Saved copies lists, restores and
   deletes snapshots.
-- Voice: `app.js` calls `SpeechEngine` (`toggleDictation`, `startCommandMode`, `parseVoiceCommand`, ...),
-  which uses the browser's cloud Web Speech API today.
+- No voice input. The patient form's "Paste a summary" box calls `SummaryParser.parse()`.
 
 ## Target design
 
@@ -105,11 +102,11 @@ The full plan is in [`plan.md`](plan.md). In short:
   `src/core/pwa.js` (install item, update toast), a strict Content-Security-Policy that blocks off-device requests.
   Hosted as code only on GitHub Pages. `server.ps1` and the `.bat` launcher go away.
 - **Calculators (phase 2, done):** `calc.js` holds each calculator as a pure function; `planbuilder.js` only wires the DOM.
-  Tests live in `tests/` (a browser test page, no dependencies): `calc.test.js`, `dictation.test.js`, `commands.test.js`.
+  Tests live in `tests/` (a browser test page, no dependencies): `calc.test.js`, `summary-parser.test.js`.
 - **On-device database (phase 3) and encryption (phase 4):** `src/core/store.js` (Dexie/IndexedDB, per-record AES-GCM,
   passphrase + recovery words) is the only code that touches storage or keys. `app.js` keeps its `state` object and `saveState()` callers;
   only load/save changes. `src/core/transfer.js` does export/import with merge.
-- **On-device voice (phase 4):** `src/speech/voice.js` adapter over Vosk (commands) and Whisper/Moonshine (dictation).
-  `speech.js` keeps the text side (clean-up and command parsing). Cloud speech only as an explicit opt-in.
+- **Voice (phase 5): dropped 2026-12-04.** On-device tests were too inaccurate for clinical numbers, and cloud speech
+  sends audio off the device, so dictation and voice commands were removed. See `plan.md`.
 
 Third-party libraries are copied into `vendor/` with versions in `vendor/VERSIONS.md`. Nothing loads from a CDN at runtime.
