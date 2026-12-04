@@ -97,16 +97,35 @@
   }
 
   function onProgress(m) {
-    if (m.total) fileSizes.set(m.file, { loaded: m.loaded, total: m.total });
+    if (m.total) fileSizes.set(m.file, { loaded: m.loaded, total: m.total, done: m.status === 'done' });
     const all = [...fileSizes.values()];
     const total = all.reduce((a, b) => a + b.total, 0);
     const loaded = all.reduce((a, b) => a + b.loaded, 0);
     if (total) {
       $('llmProgress').classList.remove('hidden');
       $('llmProgress').value = loaded / total;
-      $('llmStatus').textContent = `Downloading ${fmtGB(loaded)} / ${fmtGB(total)} (${m.file})`;
+      downloaded = { loaded, total, file: m.file };
+      showLoadStatus();
     }
   }
+
+  /* After the download, the model still has to be set up on the GPU, which can take minutes and
+   * gives no progress events. A ticking clock shows it's still working. */
+  let downloaded = null, loadTick = null;
+  const fmtClock = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function showLoadStatus() {
+    const elapsed = performance.now() - loadT0;
+    if (downloaded && downloaded.loaded < downloaded.total) {
+      $('llmStatus').textContent = `Downloading ${fmtGB(downloaded.loaded)} / ${fmtGB(downloaded.total)} (${downloaded.file})`;
+      return;
+    }
+    let text = `${downloaded ? `Downloaded ${fmtGB(downloaded.total)}. ` : ''}Setting up the model on the ${$('llmDevice').value === 'webgpu' ? 'GPU' : 'CPU'}… ${fmtClock(elapsed)}`;
+    if (elapsed > 6 * 60000) {
+      text += ' — this is taking long. If it doesn\'t finish, this device may not be able to hold the model: reload the page and try Gemma 4 E2B.';
+    }
+    $('llmStatus').textContent = text;
+  }
+  function stopLoadTick() { clearInterval(loadTick); loadTick = null; }
 
   let loadT0 = 0;
   function modelId() {
@@ -116,6 +135,13 @@
   function loadModel() {
     const id = modelId();
     if (!id) { $('llmStatus').textContent = 'Enter a repo id first'; return; }
+    // Phones give one browser tab far less memory than the model needs; Chrome then kills the tab ("Aw, Snap").
+    if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && !loadModel.warned) {
+      loadModel.warned = true;
+      $('llmStatus').textContent = 'Phones usually run out of memory with these models and the page crashes ("Aw, Snap"). '
+        + 'If that happened already, the phone can\'t run it. Tap Load model again to try anyway.';
+      return;
+    }
     ready = false;
     fileSizes.clear();
     $('run').disabled = true;
@@ -123,10 +149,14 @@
     $('llmStatus').textContent = 'Loading… (the first time takes a while)';
     $('llmLoad').disabled = true;
     loadT0 = performance.now();
+    downloaded = null;
+    stopLoadTick();
+    loadTick = setInterval(showLoadStatus, 1000);
     ensureWorker().postMessage({ type: 'load', model: id, device: $('llmDevice').value, dtype: $('llmDtype').value });
   }
 
   function onReady() {
+    stopLoadTick();
     const ms = performance.now() - loadT0;
     const bytes = [...fileSizes.values()].reduce((a, b) => a + b.total, 0);
     results.model = { id: modelId(), device: $('llmDevice').value, dtype: $('llmDtype').value, loadMs: Math.round(ms), size: bytes ? fmtGB(bytes) : 'from cache' };
@@ -143,13 +173,16 @@
       ? `${m.message} — this repo is gated or private, so the browser can't download it.`
       : /Failed to fetch|404/i.test(m.message)
         ? `${m.message} — check the connection and the repo id (it needs ONNX files for transformers.js).`
-        : m.message;
+        : /device|out of memory|allocat|buffer|lost/i.test(m.message)
+          ? `${m.message} — the GPU ran out of room for this model. Reload the page and try Gemma 4 E2B.`
+          : m.message;
     if (running) {
       $('runStatus').textContent = `Failed: ${msg}`;
       $('runStatus').classList.add('error');
       running = null;
       $('run').disabled = false; $('stop').disabled = true;
     } else {
+      stopLoadTick();
       $('llmStatus').textContent = `Failed: ${msg}`;
       $('llmStatus').classList.add('error');
       $('llmLoad').disabled = false;

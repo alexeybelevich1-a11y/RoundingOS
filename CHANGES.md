@@ -37,6 +37,7 @@ Saved data migrates automatically: the legacy `weights` checklist key becomes `b
 ## On-device language model test page (exploration)
 - New test page `labs/llm-bench.html` (not part of the app): checks whether MedGemma 2, with Gemma 4 E4B/E2B as stand-ins until an ONNX build exists, can run on this device. It drafts a hospital course, an I-PASS sign-out and note fields for one fictional patient, measures speed, and flags numbers that aren't in the chart. The app itself is unchanged.
 - Vendored transformers.js 4.3.2 in `vendor/transformers-v4/` for this page only.
+- After the download, the page shows that it is setting the model up on the GPU, with a timer, and explains GPU memory failures. On phones it warns first: the first test crashed Chrome on Android (out of memory).
 
 ## Patient tabs: Summary first
 - The patient panel's **Summary** and **Tasks** tabs switched places, so the tabs read Summary · Consults · Tasks · If / then.

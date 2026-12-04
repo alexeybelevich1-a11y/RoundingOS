@@ -98,6 +98,12 @@ async function generate({ id, system, prompt, maxNewTokens = 512 }) {
   };
 }
 
+// Errors that escape a promise (for example a lost GPU device) would otherwise vanish silently.
+self.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  self.postMessage({ type: 'error', message: String((r && r.message) || r || 'unknown error') });
+});
+
 self.onmessage = async (e) => {
   const msg = e.data || {};
   try {
