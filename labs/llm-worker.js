@@ -60,8 +60,10 @@ async function load({ model: id, device = 'webgpu', dtype = 'q4f16' }) {
 async function generate({ id, system, prompt, maxNewTokens = 512 }) {
   if (!model) throw new Error('The model is not loaded yet.');
   const messages = [];
-  if (system) messages.push({ role: 'system', content: [{ type: 'text', text: system }] });
-  messages.push({ role: 'user', content: [{ type: 'text', text: prompt }] });
+  // Plain strings: Gemma 4's chat template applies `| trim` to the system message's content,
+  // which fails on a list of parts ("Unknown ArrayValue filter: trim").
+  if (system) messages.push({ role: 'system', content: system });
+  messages.push({ role: 'user', content: prompt });
   const text = processor.apply_chat_template(messages, { enable_thinking: false, add_generation_prompt: true });
   // Text only: no image, no audio.
   const inputs = await processor(text, null, null, { add_special_tokens: false });
