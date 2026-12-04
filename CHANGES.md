@@ -6,6 +6,12 @@ Changed: `index.html`, `styles.css`, `app.js`, `data.js`, `progressnote.js`, `pl
 Saved data migrates automatically: the legacy `weights` checklist key becomes `bm`, and the UI state is reset to the new layout once.
 
 
+## Voice input removed
+- Dictation and voice commands are gone: the floating mic (and **Alt+M**), the small mic on each field, the listening banner, ⋯ → **Voice commands & vocabulary** (with personal corrections) and ⋯ → **Voice input (cloud)**. On-device tests were too inaccurate for clinical numbers ("potassium three point six" became "K 1.6"), and cloud speech sends audio off the device.
+- The patient form's box is now **Paste a summary to fill the fields**: paste or type a summary and press **Fill fields**, as before. Its parser moved, unchanged, to `src/clinical/summary-parser.js`.
+- Older saves drop their voice on/off setting and personal corrections when they load.
+- Removed the voice test page and its libraries (Vosk, transformers.js 3.8.1), about 28 MB (`cache v1.8.0`).
+
 ## "Test data only" notice
 - A thin strip at the top of the app always reads **Test data only, not for clinical use.** RoundingOS is a hobby research project and is not HIPAA compliant (`cache v1.7.11`).
 

@@ -1575,10 +1575,7 @@ const PlanBuilder = (() => {
           `).join('')}
         </div>
         <div class="pb-add-line-row">
-          <input type="text" id="pbInlineCustomLine" placeholder="Add patient-specific plan bullet (or dictate)..." />
-          <button type="button" class="mic-btn mic-icon-only" data-dictate-target="pbInlineCustomLine" title="Dictate custom bullet">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-          </button>
+          <input type="text" id="pbInlineCustomLine" placeholder="Add patient-specific plan bullet..." />
           <button type="button" class="btn btn-xs btn-secondary" id="pbAddInlineLineBtn">+ Add</button>
         </div>
       </div>

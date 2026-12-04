@@ -11,12 +11,14 @@ The roadmap is [`docs/plan.md`](docs/plan.md). These rules apply to every change
   or make the app need `node_modules/`; GitHub Pages serves the repo files as they are.
 - New libraries only when the plan calls for them, copied into `vendor/` with the version in `vendor/VERSIONS.md`. Never load from a CDN.
 - Put new files in the folder for their role (see the layout in `docs/architecture.md`): `src/core`, `src/clinical`,
-  `src/features`, `src/speech`. `index.html`, `manifest.json` and `sw.js` stay at the root.
+  `src/features`. `index.html`, `manifest.json` and `sw.js` stay at the root.
 - Keep `src/core/app.js`'s in-memory `state` and the synchronous `saveState()` contract; do not rewrite the controller.
 
 ## UI
 
-- Keep the current UI unchanged: layout, wording, styles and behavior. Add new UI only where the task requires it,
+- Keep the current UI unchanged: layout, wording, styles and behavior.
+- No voice input: dictation and voice commands were removed on 2026-12-04 (inaccurate, and cloud speech sends audio
+  off the device). Don't add them back without a new decision in `docs/plan.md`. Add new UI only where the task requires it,
   reusing existing markup patterns and CSS classes.
 - No inline `<script>`, `<style>` or `on*=` handlers in HTML (the Content-Security-Policy blocks them).
 
@@ -24,7 +26,7 @@ The roadmap is [`docs/plan.md`](docs/plan.md). These rules apply to every change
 
 - Escape all patient and user text before inserting it as HTML (use the existing `esc()` helpers). Prefer `textContent`.
 - No network requests that send data off the device: no analytics, telemetry, remote logging, fonts or CDNs.
-  The only allowed fetches are the app's own files (and, in phase 4, the speech model download named in the plan).
+  The only allowed fetches are the app's own files.
 - No real patient data (PHI) anywhere in the repo: code, tests, fixtures, comments, commit messages or PR text.
   Use obviously fictional patients.
 - Do not weaken encryption, add plaintext copies of patient data, or log patient data to the console.
