@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Test page only (not part of the app). Hugging Face is the only place it may download from;
+       prompts and output never leave the device. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <title>RoundingOS language model test (Beta)</title>
+  <link rel="stylesheet" href="voice-bench.css" />
+  <link rel="stylesheet" href="llm-bench.css" />
+</head>
+<body>
+  <header>
+    <h1>On-device language model test <span class="beta">Beta</span></h1>
+    <p>Checks whether a medical language model (MedGemma 2, or Gemma 4 as a stand-in) can run on this device,
+       with nothing leaving it. It uses one made-up patient only. Never paste real patient details here.</p>
+    <p class="hint">Output is a draft for testing speed and quality, not clinical advice. Numbers in the output that
+       aren't in the source chart are flagged in red.</p>
+  </header>
+
+  <section>
+    <h2>This device</h2>
+    <pre id="deviceInfo">…</pre>
+  </section>
+
+  <section>
+    <h2>1 · Load a model</h2>
+    <div class="grid">
+      <label>Model
+        <select id="llmModel">
+          <option value="onnx-community/gemma-4-E4B-it-ONNX">Gemma 4 E4B (laptop, same size as MedGemma 2 4B, ~4–5 GB at q4f16)</option>
+          <option value="onnx-community/gemma-4-E2B-it-ONNX">Gemma 4 E2B (phone, ~3 GB at q4f16)</option>
+          <option value="custom">Other ONNX repo (e.g. a MedGemma 2 conversion)…</option>
+        </select>
+      </label>
+      <label>Runs on
+        <select id="llmDevice">
+          <option value="webgpu">GPU (WebGPU)</option>
+          <option value="wasm">CPU (WebAssembly, very slow)</option>
+        </select>
+      </label>
+      <label>Precision
+        <select id="llmDtype">
+          <option value="q4f16">q4f16 (GPU)</option>
+          <option value="q4">q4 (CPU)</option>
+        </select>
+      </label>
+    </div>
+    <label id="customWrap" class="hidden">Hugging Face repo id
+      <input id="llmCustom" type="text" placeholder="owner/medgemma-2-E4B-it-ONNX" />
+    </label>
+    <p class="hint">The first load downloads several GB and the browser keeps them, so use Wi-Fi. The official
+      MedGemma 2 repo is gated and has no ONNX files yet, so it can't load here directly.</p>
+    <div class="row">
+      <button id="llmLoad">Load model</button>
+      <span id="llmStatus" class="status">Not loaded</span>
+    </div>
+    <progress id="llmProgress" max="1" value="0" class="hidden"></progress>
+  </section>
+
+  <section>
+    <h2>2 · Test tasks (fictional patient)</h2>
+    <details>
+      <summary class="hint">Show the made-up chart the model reads</summary>
+      <pre id="chartText"></pre>
+    </details>
+    <div class="grid">
+      <label>Task
+        <select id="task">
+          <option value="course">Hospital course (discharge summary draft)</option>
+          <option value="ipass">I-PASS sign-out</option>
+          <option value="soap">Dictation → note fields (JSON)</option>
+          <option value="custom">Your own prompt</option>
+        </select>
+      </label>
+      <label>Longest answer
+        <select id="maxTokens">
+          <option value="256">256 tokens</option>
+          <option value="512" selected>512 tokens</option>
+          <option value="1024">1024 tokens</option>
+        </select>
+      </label>
+    </div>
+    <label id="promptWrap">Prompt (edit freely; use made-up details only)
+      <textarea id="prompt" rows="8"></textarea>
+    </label>
+    <div class="row">
+      <button id="run" disabled>Run</button>
+      <button id="stop" disabled>Stop</button>
+      <span id="runStatus" class="status"></span>
+    </div>
+    <dl class="out">
+      <dt>Output</dt><dd id="output">–</dd>
+      <dt>Speed</dt><dd id="speed">–</dd>
+      <dt>Checks</dt><dd id="checks">–</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+    <p class="hint">Copy this and paste it in the project thread. It contains timings only, no output text.</p>
+    <pre id="report"></pre>
+    <div class="row"><button id="copyReport">Copy results</button> <span id="copyStatus" class="status"></span></div>
+  </section>
+
+  <script src="llm-bench.js"></script>
+</body>
+</html>

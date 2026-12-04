@@ -34,6 +34,10 @@ Saved data migrates automatically: the legacy `weights` checklist key becomes `b
 - **Progress note (`DISPOSITION & PROPHYLAXIS`):** added structured **VTE Prophylaxis** (`Enoxaparin (SC)`, `Heparin (SC)`, `Therapeutic AC — DOAC`, `Therapeutic AC — Warfarin`, `Therapeutic AC — Heparin / Enoxaparin`, `Mechanical / SCDs only`, `Ambulatory / none needed`) and **Discharge Plan** with timing (`T (Today)`, `T+1`, `T+2`, `>T+2`, `TBD`), auto-populated planned calendar date, and destination (`Home`, `Home with services`, `STR`, `Acute Rehab (IRF)`, `Assisted Living (ALF)`, `LTACH`, `Hospice`), alongside optional barriers/notes (`cache v1.7.2`).
 - **Note & Summary controls:** new **Prophylaxis & discharge** section in the Progress Note panel (with missing-field badge) synced with matching controls in the patient **Summary** tab and Sign-out handoffs.
 
+## On-device language model test page (exploration)
+- New test page `labs/llm-bench.html` (not part of the app): checks whether MedGemma 2, with Gemma 4 E4B/E2B as stand-ins until an ONNX build exists, can run on this device. It drafts a hospital course, an I-PASS sign-out and note fields for one fictional patient, measures speed, and flags numbers that aren't in the chart. The app itself is unchanged.
+- Vendored transformers.js 4.3.2 in `vendor/transformers-v4/` for this page only.
+
 ## Patient tabs: Summary first
 - The patient panel's **Summary** and **Tasks** tabs switched places, so the tabs read Summary · Consults · Tasks · If / then.
 - A new install opens patients on **Summary**. The app still remembers the last tab you chose (cache v1.7.1).
