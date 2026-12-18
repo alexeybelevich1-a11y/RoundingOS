@@ -29,7 +29,9 @@ The roadmap is [`docs/plan.md`](docs/plan.md). These rules apply to every change
   The only allowed fetches are the app's own files.
 - No real patient data (PHI) anywhere in the repo: code, tests, fixtures, comments, commit messages or PR text.
   Use obviously fictional patients.
-- Do not weaken encryption, add plaintext copies of patient data, or log patient data to the console.
+- Do not add plaintext copies of patient data or log patient data to the console. Records stay encrypted, with a device
+  key in `localStorage` instead of a passphrase (decision of 2026-12-18 in `docs/plan.md`); don't add a lock screen or
+  passphrase back without a new decision there.
 
 ## Clinical content
 

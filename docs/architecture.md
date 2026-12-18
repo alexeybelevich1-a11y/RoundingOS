@@ -84,8 +84,11 @@ and `app.js` stays last. There are no imports or bundling.
   with the table and id bound in as AES-GCM additional data. `meta['crypto']` holds the data key wrapped by the
   passphrase and by the recovery key, never the key itself. Before setup (phase-3 databases, unit tests) payloads are
   `{ fmt: 'plain', json }`; `Store.setup()` seals them all in one transaction and checks them by re-reading.
-- Startup: `Store.open()`, then the lock screen (`LockScreen.runSetup` the first time, else `runUnlock`), then
-  `Store.load()`. Locking (idle timer or ⋯ → Lock now) writes pending edits, drops the key and reloads the page.
+- Startup: `Store.open()`, then unlock with the device key in `localStorage['roundingos_device_key:<db>']`
+  (`Store.setup()` with a new random key the first time), then `Store.load()`. No lock screen, Lock now or auto-lock
+  (removed 2026-12-18). `LockScreen.runUnlock` shows only for a database still locked by a passphrase, once; the
+  passphrase is then replaced by a device key (`Store.changePassphrase`). `LockScreen.runSetup` is only a fallback
+  for when `localStorage` can't hold the key.
   The app never saves to `localStorage`: if the database or WebCrypto can't be used, `storageMode` is `'error'`
   and nothing is saved (HIPAA H3). An old `localStorage` save is only read once, to move it into the database.
 - Discharged patients (`dischargedAt`, `archivedAt` on the patient) are hidden from the census, sign-out and

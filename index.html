@@ -52,7 +52,6 @@
         <div class="dropdown-divider"></div>
         <button class="dropdown-item" id="newDayBtn" role="menuitem">New hospital day…</button>
         <button class="dropdown-item" id="dataModalBtn" role="menuitem">Settings &amp; backup…</button>
-        <button class="dropdown-item" id="lockNowBtn" role="menuitem">Lock now</button>
         <button class="dropdown-item" id="installAppBtn" role="menuitem">Install app…</button>
         <button class="dropdown-item hidden" id="pwaUpdateBtn" role="menuitem">Update available — reload</button>
         <div class="dropdown-divider"></div>
@@ -368,14 +367,7 @@
           <div class="form-group"><label for="setProviderName">Provider / team</label><input type="text" id="setProviderName" placeholder="Dr. Smith (Day Team A)" /></div>
           <div class="form-group"><label for="setServiceName">Service</label><input type="text" id="setServiceName" placeholder="Internal Medicine — Hospitalist" /></div>
         </div>
-        <p class="small-muted">All data stays on this device, encrypted with your passphrase.</p>
-        <div class="form-grid-2">
-          <div class="form-group"><label for="setAutoLock">Lock after no use for</label>
-            <select id="setAutoLock">
-              <option value="5">5 minutes</option>
-              <option value="15">15 minutes</option>
-            </select></div>
-        </div>
+        <p class="small-muted">All data stays on this device, in this browser. No passphrase is needed.</p>
         <h4 class="section-label">Backup</h4>
         <div class="data-actions-grid">
           <button class="btn btn-primary" id="exportEncryptedBtn">Export encrypted (.rnos)</button>
