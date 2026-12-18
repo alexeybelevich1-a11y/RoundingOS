@@ -2,7 +2,7 @@
 
 Local-first hospitalist rounding workstation: census, checklists, tasks, consults, live progress note,
 structured workup and management templates, clinical algorithms (Plan Builder), I-PASS sign-out and reminders.
-Plain HTML/CSS/JavaScript with no dependencies and no build step. Data stays on the device, encrypted with your passphrase.
+Plain HTML/CSS/JavaScript with no dependencies and no build step. Data stays on the device, in this browser. No passphrase.
 
 > [!WARNING]
 > **Hobby research project. Do not use it in hospitals or for patient care.**
@@ -18,10 +18,10 @@ RoundingOS is a Progressive Web App served from GitHub Pages:
 - **Laptop (Chrome / Edge):** the install icon at the right of the address bar, or **⋯ → Install app…**.
 - **iPhone (Safari):** **Share → Add to Home Screen**.
 
-On first start you choose a passphrase. ⋯ → **Add 14 test patients** loads sample patients.
+It opens straight to an empty census, with no passphrase or lock screen. ⋯ → **Add 14 test patients** loads sample patients.
 
 ## Docs
-- [User guide](docs/user-guide.md): passphrase and locking, where data lives, archive, backup and moving between devices.
+- [User guide](docs/user-guide.md): where data lives, archive, backup and moving between devices.
 - [Contributing](CONTRIBUTING.md): running locally, tests, pull requests and the contributor agreement.
 - [Architecture](docs/architecture.md): how the code is laid out. [Plan](docs/plan.md): the roadmap.
 - [CHANGES.md](CHANGES.md): latest changes.

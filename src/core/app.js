@@ -141,16 +141,17 @@
   const FORCE_NO_DB = DB_NAME === 'roundingos-test' && new URLSearchParams(location.search).has('testnodb');
   const TAB_ID = Math.random().toString(36).slice(2);
   const SAVE_DELAY_MS = 300;
-  // 'loading' | 'db' (encrypted database, unlocked) | 'locked' (locking: nothing more is written)
+  // 'loading' | 'db' (encrypted database, open)
   // | 'error' (the encrypted database can't be used here: nothing is saved, no plain fallback)
   let storageMode = 'loading';
   let saveTimer = null;
   let saveChannel = null;
-  // Recovery words at setup (recommended). false = set up with a passphrase only; a forgotten
-  // passphrase then loses this device's data. Devices already set up keep whatever they have.
+  // No passphrase (decision 2026-12-18): the database is encrypted with a random device key kept in
+  // this browser's localStorage, so the app opens without a lock screen. The key sits next to the data,
+  // so this protects nothing against someone using this browser profile. Test data only.
+  const DEVICE_KEY_NAME = `roundingos_device_key:${DB_NAME}`;
+  // Only if localStorage can't hold the device key does the app fall back to passphrase setup.
   const RECOVERY_WORDS = true;
-  const DEFAULT_AUTO_LOCK_MINUTES = 15;
-  const LOCKED_REMINDERS_KEY = 'roundingos_locked_reminders'; // due times only, no patient details
 
   function updateStorageBadge() {
     const timeStr = state.lastSavedAt
@@ -169,12 +170,11 @@
     const banner = $('storageErrorBanner');
     if (!banner) return;
     banner.classList.toggle('hidden', storageMode !== 'error');
-    $('lockNowBtn')?.classList.toggle('hidden', storageMode !== 'db');
   }
 
   /** Synchronous for its ~70 callers: the database write follows after a short pause. */
   function saveState() {
-    // never overwrite saved data with the empty startup state, and never write while locking
+    // never overwrite saved data with the empty startup state
     if (storageMode !== 'db') return;
     state.lastSavedAt = new Date().toISOString();
     clearTimeout(saveTimer);
@@ -206,6 +206,8 @@
     // Voice input was removed (2026-12-04): drop its settings from older saves.
     delete state.voiceEnabled;
     delete state.customMedicalVocab;
+    // The lock screen was removed (2026-12-18): drop the auto-lock setting from older saves.
+    delete state.autoLockMinutes;
     ensureUiState();
     migratePatients();
     if (!state.patients.some(p => p.id === state.selectedPatientId)) {
@@ -245,7 +247,6 @@
       saveChannel = new BroadcastChannel(`roundingos:${DB_NAME}`);
       saveChannel.addEventListener('message', async e => {
         if (!e.data || e.data.from === TAB_ID) return;
-        if (e.data.type === 'lock') { lockNow({ broadcast: false }); return; }
         if (e.data.type !== 'changed' || storageMode !== 'db') return;
         try {
           const incoming = await Store.load();
@@ -271,12 +272,24 @@
       await Store.open(DB_NAME);
       if (Store.status().encrypted) {
         encrypted = true;
-        await showUnlockScreen();
+        // Opens with the device key. A database set up with a passphrase (before 2026-12-18) asks for it
+        // once; it is then replaced by the device key.
+        const key = getDeviceKey();
+        let opened = false;
+        if (key) { try { await Store.unlock(key); opened = true; } catch (e) { opened = false; } }
+        if (!opened) await showUnlockScreen();
       } else {
         let plain = await Store.load();
         if (!plain) {
           const result = await Store.migrateFromLocalStorage();
           if (result.migrated) plain = await Store.load();
+        }
+        const fresh = newDeviceKey();
+        if (fresh) {
+          await Store.setup(fresh, null);
+          const saved = await Store.load();
+          storageMode = 'db';
+          return saved;
         }
         const tombstones = plain ? await Store.getTombstones().catch(() => []) : [];
         await LockScreen.runSetup({
@@ -332,90 +345,38 @@
     });
     document.documentElement.dataset.storeReady = storageMode;
     if (typeof ReminderEngine !== 'undefined') ReminderEngine.onStateLoaded();
-    startAutoLock();
   }
 
-  /* ---------- Lock: unlock screen, "Lock now", idle auto-lock ---------- */
-  let lockedReminderTimer = null;
-  let locking = false;
-  let lastActivity = Date.now();
+  /* ---------- Device key (no passphrase) ---------- */
+  function getDeviceKey() {
+    try { return localStorage.getItem(DEVICE_KEY_NAME) || ''; } catch (e) { return ''; }
+  }
 
-  /** Unlock screen. While it shows, reminders that come due show only a generic note. */
+  /** Makes, stores and returns a new random device key; '' if localStorage can't hold it. */
+  function newDeviceKey() {
+    try {
+      const key = CryptoUtil.toBase64(CryptoUtil.randomBytes(32));
+      localStorage.setItem(DEVICE_KEY_NAME, key);
+      return localStorage.getItem(DEVICE_KEY_NAME) === key ? key : '';
+    } catch (e) { return ''; }
+  }
+
+  /** After a passphrase unlock: the passphrase is replaced by a new device key, so it is never asked again. */
+  async function switchToDeviceKey(oldPassphrase) {
+    const key = newDeviceKey();
+    if (!key) return;
+    try { await Store.changePassphrase(oldPassphrase, key); }
+    catch (e) { try { localStorage.removeItem(DEVICE_KEY_NAME); } catch (err) { /* ignore */ } }
+  }
+
+  /** Unlock screen, shown only for a database still locked by a passphrase (or a lost device key). */
   async function showUnlockScreen() {
-    let due = [];
-    try { due = JSON.parse(sessionStorage.getItem(LOCKED_REMINDERS_KEY) || '[]'); } catch (e) { due = []; }
-    const notified = new Set();
-    const checkDue = () => {
-      const now = Date.now();
-      const hit = due.filter(t => Date.parse(t) <= now);
-      LockScreen.setReminderNote(hit.length > 0);
-      hit.forEach(t => {
-        if (notified.has(t)) return;
-        notified.add(t);
-        try {
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('RoundingOS reminder', { body: 'A reminder is due. Unlock to see it.' });
-          }
-        } catch (e) { /* ignore */ }
-      });
-    };
-    if (due.length) { checkDue(); lockedReminderTimer = setInterval(checkDue, 15000); }
-    try {
-      await LockScreen.runUnlock({
-        hasRecovery: Store.status().hasRecovery,
-        unlock: pass => Store.unlock(pass),
-        recover: (words, newPass) => Store.unlockWithRecovery(words, newPass)
-      });
-    } finally {
-      clearInterval(lockedReminderTimer);
-      lockedReminderTimer = null;
-      try { sessionStorage.removeItem(LOCKED_REMINDERS_KEY); } catch (e) { /* ignore */ }
-    }
+    await LockScreen.runUnlock({
+      hasRecovery: Store.status().hasRecovery,
+      unlock: async pass => { await Store.unlock(pass); await switchToDeviceKey(pass); },
+      recover: async (words, newPass) => { await Store.unlockWithRecovery(words, newPass); await switchToDeviceKey(newPass); }
+    });
   }
-
-  /**
-   * Writes pending edits, forgets the key, and reloads: the page then holds no patient data
-   * and opens on the unlock screen. Due times of open reminders (no text, no patient) are kept
-   * for this tab only, so a reminder can still ring generically while locked.
-   */
-  async function lockNow({ broadcast = true } = {}) {
-    if (storageMode !== 'db' || locking) return;
-    locking = true;
-    try { await flushSave(); } catch (e) { /* the write shows its own error */ }
-    storageMode = 'locked';
-    clearTimeout(saveTimer);
-    saveTimer = null;
-    try {
-      const due = (state.reminders || []).filter(r => r && r.dueAt && !r.triggered).map(r => r.dueAt);
-      sessionStorage.setItem(LOCKED_REMINDERS_KEY, JSON.stringify(due));
-    } catch (e) { /* ignore */ }
-    if (broadcast && saveChannel) saveChannel.postMessage({ type: 'lock', from: TAB_ID });
-    await Store.lock().catch(() => {});
-    location.reload();
-  }
-
-  // HIPAA H8: the unlocked window stays short. 5 or 15 minutes; anything else (an older saved
-  // 30 or 60, or a bad value) becomes 15.
-  const AUTO_LOCK_CHOICES = [5, 15];
-  function autoLockMinutes() {
-    const m = Number(state.autoLockMinutes);
-    return AUTO_LOCK_CHOICES.includes(m) ? m : DEFAULT_AUTO_LOCK_MINUTES;
-  }
-
-  function checkIdle() {
-    if (storageMode === 'db' && Date.now() - lastActivity >= autoLockMinutes() * 60000) lockNow();
-  }
-
-  function startAutoLock() {
-    if (storageMode !== 'db') return;
-    const touch = () => { lastActivity = Date.now(); };
-    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input'].forEach(ev => document.addEventListener(ev, touch, { capture: true, passive: true }));
-    setInterval(checkIdle, 20000);
-    // timers sleep in a background tab: check as soon as the app is visible again
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkIdle(); });
-  }
-
-  $('lockNowBtn').addEventListener('click', () => { closeToolsMenu(); lockNow(); });
 
   /** Older saves: legacy 'weights' checklist key and missing fields. */
   function migratePatients() {
@@ -1698,7 +1659,6 @@
     const r = Retention.settingsOf(state);
     $('setArchiveAfter').value = String(r.archiveAfterDays);
     $('setDeleteAfter').value = String(r.deleteAfterDays);
-    $('setAutoLock').value = String(autoLockMinutes());
     openModal(el.dataModal);
   });
 
@@ -1712,8 +1672,6 @@
     const dueNow = Retention.due(state.patients, retention).toDelete.length;
     if (dueNow && !confirm(`With this setting, ${dueNow} archived patient${dueNow === 1 ? ' is' : 's are'} deleted now. Continue?`)) return;
     state.retention = retention;
-    const pickedLock = Number($('setAutoLock').value);
-    state.autoLockMinutes = AUTO_LOCK_CHOICES.includes(pickedLock) ? pickedLock : DEFAULT_AUTO_LOCK_MINUTES;
     el.serviceHeaderLabel.textContent = state.serviceName;
     saveState();
     closeModal(el.dataModal);

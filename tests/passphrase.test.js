@@ -1,4 +1,4 @@
-/* HIPAA H4: passphrase strength check for setup, new passphrases and encrypted backups. */
+/* HIPAA H4: passphrase strength check for encrypted backups (and the fallback setup). */
 (() => {
   const ok = p => LockScreen.passphraseProblem(p) === '';
 
@@ -43,17 +43,11 @@
     } finally { app.restore(); app.frame.remove(); }
   });
 
-  test('passphrase (app): setup refuses a weak passphrase', async () => {
+  test('passphrase (app): a fresh start asks for no passphrase', async () => {
     const app = await loadApp(null, { stopAtLock: true });
     try {
-      const doc = app.doc;
-      await waitFor(() => !doc.getElementById('lockSetupStep').classList.contains('hidden'), 4000, 'setup step');
-      doc.getElementById('lockSetupPass').value = '1234567890';
-      doc.getElementById('lockSetupConfirm').value = '1234567890';
-      doc.getElementById('lockSetupStep').requestSubmit();
-      const err = doc.getElementById('lockSetupError');
-      assert(!err.classList.contains('hidden') && /easy to guess/.test(err.textContent), `refused: ${err.textContent}`);
-      assert(!doc.getElementById('lockSetupStep').classList.contains('hidden'), 'still on setup');
+      assertEqual(app.doc.documentElement.dataset.storeReady, 'db', 'opens on the database');
+      assert(app.doc.getElementById('lockModal').classList.contains('hidden'), 'no setup or lock screen');
     } finally { app.restore(); app.frame.remove(); }
   });
 })();

@@ -27,12 +27,20 @@
   /* Passphrase the harness types into the app's lock screen (setup and unlock). */
   window.TEST_PASSPHRASE = 'fictional test passphrase';
 
+  /* The device key the app keeps for a database (no passphrase since 2026-12-18). */
+  window.deviceKeyFor = name => localStorage.getItem(`roundingos_device_key:${name}`) || '';
+
   /* Opens a database with this page's copy of Store, runs fn(Store), closes it again.
-     An encrypted database is unlocked with TEST_PASSPHRASE first. */
+     An encrypted database is unlocked with the app's device key, else with TEST_PASSPHRASE. */
   window.withStore = async (name, fn) => {
     await Store.open(name);
     try {
-      if (Store.status().encrypted) await Store.unlock(TEST_PASSPHRASE);
+      if (Store.status().encrypted) {
+        const key = deviceKeyFor(name);
+        let ok = false;
+        if (key) { try { await Store.unlock(key); ok = true; } catch (e) { ok = false; } }
+        if (!ok) await Store.unlock(TEST_PASSPHRASE);
+      }
       return await fn(Store);
     } finally { Store.close(); }
   };

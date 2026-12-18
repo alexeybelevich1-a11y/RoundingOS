@@ -2,7 +2,7 @@
 
 *Written 2026-11-24 against `main` at `5a939f7`.*
 *Revised the same day at Anton's request: PWA first (Android first), then calculators, then the on-device database, then encryption as its own phase, then on-device voice.*
-*Status: phases 1 and 2 are merged (PRs #2–#6), apart from the manual checks. Phase 3 is merged (PRs #8, #9). Phase 4 (encryption) is built and in review (2026-11-25), with 12 recovery words pending Anton's confirmation. Phase 5 (voice) was dropped on 2026-12-04: dictation and voice commands are removed from the app (see Phase 5 below).*
+*Status: phases 1 and 2 are merged (PRs #2–#6), apart from the manual checks. Phase 3 is merged (PRs #8, #9). Phase 4 (encryption) is built and in review (2026-11-25), with 12 recovery words pending Anton's confirmation. Phase 5 (voice) was dropped on 2026-12-04: dictation and voice commands are removed from the app (see Phase 5 below). On 2026-12-18 the passphrase, recovery words at setup, lock screen and auto-lock were removed as too much for a hobby project with test data only: records stay encrypted, with a random device key kept in the browser's `localStorage` (see `docs/user-guide.md`).*
 
 Individual tasks are tracked separately (planned as GitHub issues). This file is the design and order of work; update it when a decision changes.
 

@@ -203,69 +203,49 @@
   });
 
   /* ---------- the app ---------- */
-  test('lock screen (app): a phase-3 install shows Setup, and the census is the same afterwards', async () => {
+  test('device key (app): a phase-3 install opens with no lock screen, encrypted, with the same census', async () => {
     await Dexie.delete(APP_TEST_DB);
+    localStorage.removeItem(`roundingos_device_key:${APP_TEST_DB}`);
     await withStore(APP_TEST_DB, s => s.save({ ...getDefaultAppState(), patients: getInitialTestPatients() }));
-    let app = await loadApp(null, { keepDb: true, stopAtLock: true });
-    try {
-      assert(!app.doc.getElementById('lockSetupStep').classList.contains('hidden'), 'Setup shows');
-      assert(!app.doc.getElementById('lockSetupExisting').classList.contains('hidden'), 'offers a backup first');
-      assert(app.doc.getElementById('lockSetupCount').textContent.includes('14'), 'says how many patients');
-    } finally { app.restore(); app.frame.remove(); }
-
-    app = await loadApp(null, { keepDb: true });
+    const app = await loadApp(null, { keepDb: true, stopAtLock: true });
     try {
       assertEqual(app.doc.documentElement.dataset.storeReady, 'db', 'opens on the database');
-      assertEqual(app.recoveryWords && app.recoveryWords.length, 12, 'recovery words shown once');
-      assert(app.doc.getElementById('lockModal').classList.contains('hidden'), 'lock screen gone');
-      assert(app.doc.getElementById('storageErrorBanner').classList.contains('hidden'), 'no "can\'t store securely" banner');
+      assert(app.doc.getElementById('lockModal').classList.contains('hidden'), 'no lock screen');
+      assert(!app.recoveryWords, 'no recovery words');
+      assert(deviceKeyFor(APP_TEST_DB), 'device key kept in this browser');
       assert(app.doc.getElementById('storageBadgeText').textContent.includes('encrypted'), 'badge says encrypted');
-      assert(!app.doc.getElementById('storageBadgeText').textContent.includes('not encrypted'), 'badge does not say not encrypted');
-      assertEqual(app.doc.getElementById('lockWordsList').children.length, 0, 'words removed from the page');
+      assert(!app.doc.getElementById('lockNowBtn'), 'no Lock now item');
       const saved = await readAppDb();
       assertEqual(saved.patients.length, 14, 'same census');
+      const encrypted = await withStore(APP_TEST_DB, async s => s.status().encrypted);
+      assert(encrypted, 'records encrypted');
     } finally { app.restore(); app.frame.remove(); }
   });
 
-  test('lock screen (app): Lock now hides the census until the passphrase is typed', async () => {
-    let app = await loadApp(null);
-    try {
-      app.doc.getElementById('addTestPatientsBtn').click();
-      await waitFor(async () => { const s = await readAppDb(); return s && s.patients.length === 14; }, 6000, '14 saved patients');
-      const reloaded = new Promise(r => app.frame.addEventListener('load', r, { once: true }));
-      app.doc.getElementById('lockNowBtn').click();
-      await reloaded;
-      const doc = app.frame.contentWindow.document;
-      await waitFor(() => !doc.getElementById('lockModal').classList.contains('hidden'), 4000, 'lock screen');
-      assert(!doc.getElementById('lockUnlockStep').classList.contains('hidden'), 'unlock step');
-      assert(!doc.getElementById('lockForgotBtn').classList.contains('hidden'), 'recovery offered');
-      assertEqual(doc.querySelectorAll('[data-patient-id], .patient-card').length, 0, 'no patients on screen');
-      assert(!doc.body.textContent.includes(getInitialTestPatients()[0].name), 'no patient name in the page');
-
-      doc.getElementById('lockPassInput').value = 'wrong passphrase';
-      doc.getElementById('lockUnlockStep').requestSubmit();
-      await waitFor(() => !doc.getElementById('lockUnlockError').classList.contains('hidden'), 6000, 'error shown');
-      assert(!doc.documentElement.dataset.storeReady, 'still locked');
-    } finally { app.restore(); app.frame.remove(); }
-
-    app = await loadApp(null, { keepDb: true });
-    try {
-      assertEqual(app.doc.querySelectorAll('[data-patient-id], .patient-card').length > 0, true, 'census back after unlock');
-    } finally { app.restore(); app.frame.remove(); }
-  });
-  /* HIPAA H8: auto-lock is 5 or 15 minutes; an older saved 30 or 60 becomes 15 */
-  test('auto-lock (app): only 5 and 15 minutes are offered, a saved 60 becomes 15 (H8)', async () => {
+  test('device key (app): a database set up with a passphrase asks once, then opens without asking', async () => {
     await Dexie.delete(APP_TEST_DB);
-    await withStore(APP_TEST_DB, s => s.save({ ...getDefaultAppState(), autoLockMinutes: 60 }));
-    const app = await loadApp(null, { keepDb: true });
+    localStorage.removeItem(`roundingos_device_key:${APP_TEST_DB}`);
+    await withStore(APP_TEST_DB, async s => {
+      await s.setup(TEST_PASSPHRASE, null);
+      await s.save({ ...getDefaultAppState(), patients: getInitialTestPatients() });
+    });
+    let app = await loadApp(null, { keepDb: true, stopAtLock: true });
     try {
-      app.doc.getElementById('dataModalBtn').click();
-      const sel = app.doc.getElementById('setAutoLock');
-      assertEqual([...sel.options].map(o => o.value).join(), '5,15', 'choices');
-      assertEqual(sel.value, '15', 'a saved 60 shows as 15');
-      app.doc.getElementById('saveSettingsBtn').click();
-      const saved = await waitFor(async () => { const s = await readAppDb(); return s && s.autoLockMinutes === 15 && s; }, 4000, 'saved as 15');
-      assertEqual(saved.autoLockMinutes, 15, 'stored');
+      assert(!app.doc.getElementById('lockUnlockStep').classList.contains('hidden'), 'asks for the passphrase once');
+      assertEqual(app.doc.querySelectorAll('.patient-card').length, 0, 'no patients on screen while locked');
+    } finally { app.restore(); app.frame.remove(); }
+
+    app = await loadApp(null, { keepDb: true }); // the harness types the passphrase
+    try {
+      assertEqual(app.doc.documentElement.dataset.storeReady, 'db', 'unlocked');
+      await waitFor(() => deviceKeyFor(APP_TEST_DB), 6000, 'passphrase replaced by the device key');
+    } finally { app.restore(); app.frame.remove(); }
+
+    app = await loadApp(null, { keepDb: true, stopAtLock: true });
+    try {
+      assertEqual(app.doc.documentElement.dataset.storeReady, 'db', 'opens by itself');
+      assert(app.doc.getElementById('lockModal').classList.contains('hidden'), 'no lock screen the second time');
+      assert(app.doc.querySelectorAll('.patient-card').length > 0, 'census shows');
     } finally { app.restore(); app.frame.remove(); }
   });
 })();
